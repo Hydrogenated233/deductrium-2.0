@@ -30,10 +30,15 @@ export class SymbolDefinitions {
     private readonly symbols = new Map<string, SymbolDefinition>();
     get(name: string) { return this.symbols.get(name); }
     isConstant(name: string) { return this.get(name)?.command === "mc"; }
-    isDefinitionRule(name: string) {
+    symbolForRule(name: string): string | undefined {
         const symbol = name.slice(2);
         const command = this.get(symbol)?.command;
-        return command !== undefined && definitionRuleName(command, symbol) === name;
+        if (command !== undefined && definitionRuleName(command, symbol) === name) return symbol;
+    }
+    isDefinitionRule(name: string) { return this.symbolForRule(name) !== undefined; }
+    removeRule(name: string) {
+        const symbol = this.symbolForRule(name);
+        if (symbol !== undefined) this.symbols.delete(symbol);
     }
     serialize() { return [...this.symbols].map(([name, { command, arity }]) => [name, command, arity] as const); }
     restore(data: unknown) {

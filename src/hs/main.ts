@@ -18,7 +18,7 @@ import { SheetGui } from "./gui/sheet.js";
 import { initialCreativeRules, initialSurvivalRules } from "./core/initial.js";
 import { SurvivalAccess } from "./access.js";
 import { getSurvivalRules } from "./rewards.js";
-import { checkDeletion, deleteSelection, planDeletion, DeletionPlan } from "./editing.js";
+import { canDeleteRule, checkDeletion, deleteSelection, planDeletion, DeletionPlan } from "./editing.js";
 import { EditingTarget, findTargets, targetAtom, targetList } from "./targets.js";
 import { ProofNavigator } from "./proof-navigation.js";
 
@@ -184,11 +184,12 @@ export class HSLayer {
             const rule = this.hilbertSystem.rules.get(r.name);
             if (rule?.error) {
                 arr.push({ label: LangMgr.text.errorRule, action: "errorInfo", icon: '⚠️' },);
-                arr.push({ label: LangMgr.text.delete, action: "delete", icon: '🗑️', danger: true });
             } else if (rule?.step) {
                 arr.push({ label: LangMgr.text.loadMacro, action: "load", icon: '📥' },);
                 arr.push({ label: LangMgr.text.inspectProof, action: "inspect", icon: '🔎' });
                 arr.push({ label: LangMgr.text.copyCode, action: "copy", icon: '📋' },);
+            }
+            if (canDeleteRule(this.hilbertSystem, r.name)) {
                 arr.push({ label: LangMgr.text.delete, action: "delete", icon: '🗑️', danger: true });
             }
             return arr;

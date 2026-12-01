@@ -257,6 +257,35 @@ try {
                     check(hs.props.at(-1)?.ast.toString() === 'empty=empty', 'proofs with custom constants replay after loading');
                     check(hs.rules.get('zUsesEmpty')?.step?.length && !hs.rules.get('zUsesEmpty').error, 'recorded rules with the constant replay after loading');
 
+                    const names = ['dcempty', 'dfpick', 'dvisempty'];
+                    const deleteButton = name => {
+                        const node = layer.ruleList.find(node => node.name === name);
+                        return node && document.querySelector(`#ruleList .menu-item[data-action="delete"][data-uuid="${node.uuid}"]`);
+                    };
+                    check(names.every(deleteButton), 'all custom definitions offer deletion in the rule menu');
+                    check(!deleteButton('a7'), 'builtin axiom does not offer deletion');
+                    submit(`del ${hs.props.map(p => p.id).join(',')},zUsesEmpty`);
+                    check(layer.cmdEngine.isExecuting(), 'deleting proofs using definitions asks for confirmation');
+                    submit('y');
+                    await Promise.resolve();
+                    submit('del dfpick,dvisempty');
+                    check(layer.cmdEngine.isExecuting(), 'definitions can be deleted by command');
+                    submit('y');
+                    await Promise.resolve();
+                    deleteButton('dcempty').click();
+                    check(layer.cmdEngine.isExecuting(), 'rule menu uses the same deletion confirmation');
+                    submit('y');
+                    await Promise.resolve();
+                    check(names.every(name => !hs.rules.has(name) && !deleteButton(name)), 'deleted definitions leave the rule list');
+                    check(hs.definitions.serialize().length === 0, 'deleted symbols are unregistered');
+                    const afterDeletion = structuredClone(game.saveload.serialize());
+                    game.saveload.deserialize(savedDefinitions);
+                    game.saveload.deserialize(afterDeletion);
+                    check(names.every(name => !hs.rules.has(name)) && hs.definitions.serialize().length === 0, 'deleted definitions stay deleted after reload');
+                    check(definitions.every(name => !!getCommand(name)), 'deletion preserves map unlocks');
+                    submit('mc empty x x=x; mf pick x z z=x; mprd isempty x x=empty');
+                    check(names.every(name => hs.rules.has(name)), 'deleted names can be reused, even with a different arity');
+
                 });
                 assert.deepEqual(errors, []);
                 console.log(JSON.stringify({ viewport, survivalOrdinalRewards: true }));

@@ -22,10 +22,17 @@ export class SymbolDefinitions {
     symbols = new Map();
     get(name) { return this.symbols.get(name); }
     isConstant(name) { return this.get(name)?.command === "mc"; }
-    isDefinitionRule(name) {
+    symbolForRule(name) {
         const symbol = name.slice(2);
         const command = this.get(symbol)?.command;
-        return command !== undefined && definitionRuleName(command, symbol) === name;
+        if (command !== undefined && definitionRuleName(command, symbol) === name)
+            return symbol;
+    }
+    isDefinitionRule(name) { return this.symbolForRule(name) !== undefined; }
+    removeRule(name) {
+        const symbol = this.symbolForRule(name);
+        if (symbol !== undefined)
+            this.symbols.delete(symbol);
     }
     serialize() { return [...this.symbols].map(([name, { command, arity }]) => [name, command, arity]); }
     restore(data) {

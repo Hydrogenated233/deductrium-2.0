@@ -3,7 +3,6 @@ import { AST } from "./core/ast.js";
 import { HilbertSystem, type HSContext } from "./core/core.js";
 import { type Deduction, type Proposition } from "./core/deduction.js";
 import { HSError } from "./core/error.js";
-import { HSParser } from "./core/parser.js";
 
 export interface DeletionPlan {
     steps: Set<Proposition>;
@@ -23,9 +22,14 @@ function flatten(steps: readonly Proposition[], into = new Set<Proposition>()): 
     return into;
 }
 
-function macro(system: HilbertSystem, name: string): Deduction {
+export function canDeleteRule(system: HilbertSystem, name: string): boolean {
     const rule = system.rules.get(name);
-    if (!rule || (!rule.step && !rule.error)) {
+    return !!rule && (!!rule.step || !!rule.error || system.definitions.isDefinitionRule(name));
+}
+
+function deletableRule(system: HilbertSystem, name: string): Deduction {
+    const rule = system.rules.get(name);
+    if (!rule || !canDeleteRule(system, name)) {
         throw HSError.delFail(label(name), [], rule ? HSError.atomicStep(rule.name) : HSError.dname404(name));
     }
     return rule;
@@ -34,19 +38,8 @@ function macro(system: HilbertSystem, name: string): Deduction {
 /** Expand selected proof folders. Rule-list folders are expanded by the caller. */
 export function planDeletion(system: HilbertSystem, steps: readonly Proposition[], macros: readonly string[]): DeletionPlan {
     const plan = { steps: flatten(steps), macros: new Set(macros) };
-    plannedRules.set(plan, new Map([...plan.macros].map(name => [name, macro(system, name)])));
+    plannedRules.set(plan, new Map([...plan.macros].map(name => [name, deletableRule(system, name)])));
     return plan;
-}
-
-function ruleRefs(ast: AST, refs: Set<string>) {
-    if (ast.type === NodeType.ATOM_DNAME) refs.add(ast.name);
-    for (const node of ast.nodes) ruleRefs(node, refs);
-}
-
-function proofRefs(steps: Iterable<Proposition>): Set<string> {
-    const refs = new Set<string>();
-    for (const p of steps) if (p.from.type === "d") ruleRefs(p.from.data.deduction, refs);
-    return refs;
 }
 
 // A prototype-preserving graph copy also isolates mutable ASTs, assertions, maps,
@@ -111,11 +104,11 @@ function candidate(contexts: HSContext[], plan: DeletionPlan): Candidate {
 }
 
 function replay(system: HilbertSystem, rules: Map<string, Deduction>, props: Proposition[], item: Proposition,
-    original: (p: Proposition) => Proposition) {
+    original: (p: Proposition) => Proposition, removedSymbols: ReadonlyMap<string, string>) {
     const scratch = new HilbertSystem();
     scratch.rules = copyGraph(rules);
     scratch.renamedSysRule = new Map(system.renamedSysRule);
-    scratch.definitions.restore(system.definitions.serialize());
+    scratch.definitions.restore(system.definitions.serialize().filter(([name]) => !removedSymbols.has(name)));
     const parser = scratch.parser();
     const mapped = new Map<Proposition, Proposition>();
     for (const p of flatten(props)) {
@@ -152,18 +145,45 @@ function prepare(system: HilbertSystem, plan: DeletionPlan, contexts: readonly H
         const missing = (p.children || []).filter(child => !plan.steps.has(child));
         if (missing.length) throw HSError.delFail(p, missing, HSError.notInList);
     }
+    const removedSymbols = new Map<string, string>();
     for (const name of plan.macros) {
-        const rule = macro(system, name);
+        const rule = deletableRule(system, name);
         const expected = plannedRules.get(plan)?.get(name);
         if (expected && expected !== rule) throw HSError.delFail(label(name), [], HSError.notInList);
+        const symbol = system.definitions.symbolForRule(name);
+        if (symbol !== undefined) removedSymbols.set(symbol, name);
     }
 
+    // Formulas and substitution arguments can use a symbol without invoking its axiom.
+    const collectRefs = (ast: AST, refs: Set<string>) => {
+        if (ast.type === NodeType.ATOM_DNAME) refs.add(ast.name);
+        else if (ast.type === NodeType.ATOM_CONST || ast.type === NodeType.FN || ast.type === NodeType.PRED) {
+            const definition = removedSymbols.get(ast.name);
+            if (definition !== undefined) refs.add(definition);
+        }
+        for (const child of ast.nodes) collectRefs(child, refs);
+    };
+    const proofRefs = (p: Proposition, refs = new Set<string>()) => {
+        if (p.from.type === "d") {
+            collectRefs(p.from.data.deduction, refs);
+            if (removedSymbols.size) for (const value of Object.values(p.from.data.replaceValues)) collectRefs(value, refs);
+        }
+        if (removedSymbols.size && p.from.type !== "f") collectRefs(p.ast, refs);
+        return refs;
+    };
+    const parser = system.parser();
     const graph = new Map<string, Set<string>>();
     for (const [name, rule] of system.rules) {
-        const refs = proofRefs(flatten(rule.step || []));
+        const refs = new Set<string>();
+        for (const p of flatten(rule.step || [])) proofRefs(p, refs);
+        if (removedSymbols.size) {
+            collectRefs(rule.conclusion, refs);
+            for (const ast of rule.conditions) collectRefs(ast, refs);
+            for (const value of Object.values(rule.nameMap || {})) collectRefs(value, refs);
+        }
         // Generated rules can omit proof steps and have an empty dependence set.
         // Their structured name still records the rules used to construct them.
-        if (rule.name.type === NodeType.NODE_DNAME) ruleRefs(rule.name, refs);
+        if (rule.name.type === NodeType.NODE_DNAME) collectRefs(rule.name, refs);
         for (const dep of rule.dependence) {
             if (dep === name) continue;
             if (system.rules.has(dep)) refs.add(dep);
@@ -171,16 +191,18 @@ function prepare(system: HilbertSystem, plan: DeletionPlan, contexts: readonly H
                 // A derived dependency need not have a registered cache entry.
                 // Ignore historical non-rule metadata that does not parse.
                 try {
-                    const ast = new HSParser().parse(dep, "dname");
-                    if (ast) ruleRefs(ast, refs);
+                    const ast = parser.parse(dep, "dname");
+                    if (ast) collectRefs(ast, refs);
                 } catch { /* Not a rule dependency. */ }
             }
         }
         if (rule.error) {
             for (const cmd of rule.error.cmds.split(";")) {
                 let ast: AST | null | undefined;
-                try { ast = new HSParser().parse(cmd, "cmd"); } catch { continue; }
-                if (ast?.name === "d" && ast.nodes[0]) ruleRefs(ast.nodes[0], refs);
+                try { ast = parser.parse(cmd, "cmd"); } catch { continue; }
+                if (!ast) continue;
+                if (removedSymbols.size) collectRefs(ast, refs);
+                else if (ast.name === "d" && ast.nodes[0]) collectRefs(ast.nodes[0], refs);
             }
         }
         graph.set(name, refs);
@@ -197,12 +219,13 @@ function prepare(system: HilbertSystem, plan: DeletionPlan, contexts: readonly H
     const checkProof = (proof: Set<Proposition>, owner?: string) => {
         for (const p of proof) {
             if (!owner && plan.steps.has(p)) continue;
-            if (p.from.type !== "d") continue;
-            // Macro proof nodes belong to the macro even when m() originally
-            // copied a sheet's array. Only references outside that proof cross it.
-            const removed = p.from.data.conditions.find(c => plan.steps.has(c) && (!owner || !proof.has(c)));
-            if (removed) throw HSError.delFail(removed, [owner ? label(owner) : p], null);
-            const dep = deletedDependency(proofRefs([p]));
+            if (p.from.type === "d") {
+                // Macro proof nodes belong to the macro even when m() originally
+                // copied a sheet's array. Only references outside that proof cross it.
+                const removed = p.from.data.conditions.find(c => plan.steps.has(c) && (!owner || !proof.has(c)));
+                if (removed) throw HSError.delFail(removed, [owner ? label(owner) : p], null);
+            } else if (!removedSymbols.size) continue;
+            const dep = deletedDependency(proofRefs(p));
             if (dep !== undefined) throw HSError.delFail(label(dep), [owner ? label(owner) : p], null);
         }
     };
@@ -223,7 +246,7 @@ function prepare(system: HilbertSystem, plan: DeletionPlan, contexts: readonly H
         try { next = candidate(group, plan); }
         catch (cause) { throw HSError.delFail(removed[0], [], cause); }
         const assertion = removed.find(p => p.from.type === "a");
-        if (assertion) replay(system, rules, next.context.props, assertion, p => next.originals.get(p)!);
+        if (assertion) replay(system, rules, next.context.props, assertion, p => next.originals.get(p)!, removedSymbols);
         candidates.push(next);
     }
     return candidates;
@@ -257,7 +280,10 @@ export function deleteSelection(system: HilbertSystem, plan: DeletionPlan, conte
             for (const value of context.replvarVars) target.replvarVars.add(value);
         }
     }
-    for (const name of plan.macros) system.rules.delete(name);
+    for (const name of plan.macros) {
+        system.rules.delete(name);
+        system.definitions.removeRule(name);
+    }
     // The first context in the active sheet's group is the fresh saveContext().
     const active = candidates.find(c => c.contexts[0].props === system.props);
     if (active) system.loadContext(active.contexts[0]);

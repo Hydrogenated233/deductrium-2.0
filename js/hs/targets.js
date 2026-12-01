@@ -1,6 +1,7 @@
 import { AST } from "./core/ast.js";
 import { HSParser } from "./core/parser.js";
 import { NodeType } from "../asttype.js";
+import { canDeleteRule } from "./editing.js";
 export function findTargets(system, tree, name, operation) {
     const result = [];
     const namedStep = (nodes) => {
@@ -28,7 +29,7 @@ export function findTargets(system, tree, name, operation) {
     };
     walk(tree);
     const rule = system.rules.get(name);
-    if (rule?.step || rule?.error)
+    if (operation === "del" ? canDeleteRule(system, name) : rule?.step || rule?.error)
         result.push({ kind: "macro", name });
     if ((operation === "entr" || operation === "inln") && !rule && !p) {
         // Derived rule names (e.g. ca1) can be inspected/loaded too.
