@@ -21,6 +21,7 @@ export class Serde {
     serialize() {
         return {
             r: this.serializeRulelist(),
+            ds: this.hs.definitions.serialize(),
             re: Array.from(this.rv.expandedFolders),
             ri: this.rv.idCounter,
             s: this.serializeSheets(),
@@ -33,6 +34,7 @@ export class Serde {
         };
     }
     deserialize(data, builtinRules) {
+        this.hs.definitions.restore(data.ds);
         this.hs.renamedSysRule = new Map(data.rsr ?? []);
         if (builtinRules !== undefined) {
             // New builtin nodes must not reuse UUIDs from the loaded save.
@@ -69,7 +71,7 @@ export class Serde {
         for (const d of s.sheets) {
             this.hs.loadContext(this.hs.createEmptyContext());
             try {
-                this.hs.fromCmd((d.cmds || "").split(";").filter(e => e.trim()).map(e => new HSParser().parse(e, "cmd")));
+                this.hs.fromCmd((d.cmds || "").split(";").filter(e => e.trim()).map(e => this.hs.parser().parse(e, "cmd")));
             }
             catch (e) {
                 // 单个sheet解析失败则留空，不阻断整个加载
@@ -108,7 +110,7 @@ export class Serde {
                     }
                     else if (d) {
                         // a/d 开头的公理：只存名称占位（内容以 init 为准，减小存档体积、便于作者更新规则）
-                        if (/^[ad]/.test(n.name) && !d.step?.length)
+                        if (/^[ad]/.test(n.name) && !d.step?.length && !this.hs.definitions.isDefinitionRule(n.name))
                             v = n.name + ":ax:.";
                         else
                             v = n.name + ":ax:" + d?.toString();

@@ -2,7 +2,6 @@ import { AST } from "./core/ast.js";
 import { HilbertSystem, HSContext } from "./core/core.js";
 import { Proposition } from "./core/deduction.js";
 import { HSError } from "./core/error.js";
-import { HSParser } from "./core/parser.js";
 
 // Rules contain cyclic proposition references. Preserve their prototypes while
 // isolating both stored proofs and any rules generated lazily during inspection.
@@ -36,6 +35,7 @@ export class ProofNavigator {
     private createPreview(): HilbertSystem {
         const preview = new HilbertSystem();
         preview.rules = copyProof(this.system.rules);
+        preview.definitions.restore(this.system.definitions.serialize());
         preview.renamedSysRule = new Map(this.system.renamedSysRule);
         return preview;
     }
@@ -51,7 +51,7 @@ export class ProofNavigator {
         const rule = preview.getD(name.clone());
         if (rule.error) throw HSError.expandFail(HSError.errRuleUsed(name.toString(), rule.error.cause));
         if (!rule.step?.length) throw HSError.atomicStep(name);
-        const commands = preview.genCmd(rule.step).map(command => new HSParser().parse(command, "cmd"));
+        const commands = preview.genCmd(rule.step).map(command => preview.parser().parse(command, "cmd"));
         preview.fromCmd(commands);
         this.enter(preview);
     }

@@ -716,6 +716,8 @@ export class NFAssertion extends Assertion {
         return this;
     }
     reduce(res = { asts: [], atoms: [] }) {
+        if (this.ast.type === NodeType.ATOM_CONST)
+            return res;
         let astName;
         if (astName = this.ast.isAtom()) {
             if (astName.match(/^[A-Z]/))
@@ -783,6 +785,8 @@ export class OFAssertion extends Assertion {
         return this;
     }
     reduce(res = { asts: [], atoms: [] }) {
+        if (this.ast.type === NodeType.ATOM_CONST)
+            return res;
         let astName;
         if (astName = this.ast.isAtom()) {
             if (astName.match(/^[A-Z]/))

@@ -3,5 +3,7 @@ export enum NodeType {
     ATOM_ITEM, ATOM_WFF, ATOM_VAR, ATOM_UKNOWN, LOGIC, QUANT, BOUNDED_QUANT, FN, PRED, SEP, RPL, CLASS, SB, ASSERT,
     CMD, RULE, NODE_DNAME, ATOM_DNAME,
     // tt
-    ATOM, SYM, BOUND, U, APP, CHECK, UFN
+    ATOM, SYM, BOUND, U, APP, CHECK, UFN,
+    // User-defined HS constants are terms, never variable binders.
+    ATOM_CONST
 }

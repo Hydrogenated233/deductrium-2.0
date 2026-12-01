@@ -1,6 +1,9 @@
 import { AST } from "./ast.js";
 
+export type DefinitionError = "arguments" | "name" | "variables" | "recursive" | "free" | "capture" | "witness";
+
 export type HSErrorInfo =
+    | { type: "definition"; reason: DefinitionError }
     | { type: "isItemAndWff"; name: string }
     | { type: "isNotVar"; ast: AST; metaVarName?: string }
     | { type: "isNotWFF"; ast: AST; metaVarName?: string }
@@ -111,6 +114,7 @@ export const HSError: {
     pname404(propName: string): HSErrorInfo;
     unknownCmd(command: string): HSErrorInfo;
     lockedFeature(feature: string): HSErrorInfo;
+    definition(reason: DefinitionError): HSErrorInfo;
     quantifyAxiomOnly: HSErrorInfo;
     argNotEnough(command: string): HSErrorInfo;
     delFail(item: { name: string, id: number }, rely: { name: string, id: number }[], cause: unknown): HSErrorInfo;
@@ -182,6 +186,7 @@ export const HSError: {
     dname404(ruleName: string): HSErrorInfo { return { type: "dname404", ruleName }; },
     pname404(propName: string): HSErrorInfo { return { type: "pname404", propName }; },
     unknownCmd(command: string): HSErrorInfo { return { type: "unknownCmd", command }; },
+    definition(reason: DefinitionError): HSErrorInfo { return { type: "definition", reason }; },
     lockedFeature(feature: string): HSErrorInfo { return { type: "lockedFeature", feature }; },
     quantifyAxiomOnly: { type: "quantifyAxiomOnly" },
     argNotEnough(command: string): HSErrorInfo { return { type: "argNotEnough", command }; },

@@ -35,6 +35,7 @@ export const HSError = {
     dname404(ruleName) { return { type: "dname404", ruleName }; },
     pname404(propName) { return { type: "pname404", propName }; },
     unknownCmd(command) { return { type: "unknownCmd", command }; },
+    definition(reason) { return { type: "definition", reason }; },
     lockedFeature(feature) { return { type: "lockedFeature", feature }; },
     quantifyAxiomOnly: { type: "quantifyAxiomOnly" },
     argNotEnough(command) { return { type: "argNotEnough", command }; },

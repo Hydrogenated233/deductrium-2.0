@@ -55,7 +55,7 @@ export function getCommandNames(): string[] {
 
 export interface CommandFragment {
     text: string;   // 原始文本（用于回退显示）
-    ast: AST;       // 解析后的 CMD 节点（name 不为空）
+    ast?: AST;      // 解析后的 CMD 节点（name 不为空）
     offset: number;
     error?: string;
 }
@@ -91,6 +91,7 @@ export interface HighlightContext {
     errorMessage?: string;
 }
 export class ExecutionEngine {
+    constructor(private readonly parser = () => new HSParser()) { }
     onIdleEscape?: () => boolean;
     beforeCommand?: (name: string) => void;
     transformInput?: (input: string) => string;
@@ -233,16 +234,8 @@ export class ExecutionEngine {
 
     // ---------------------- 内部方法 ----------------------
     private parseAll(input: string): CommandFragment[] {
-        const fragments = splitCommands(input) as CommandFragment[];
-        for (const f of fragments) {
-            try {
-                f.ast = new HSParser().parse(f.text, "cmd");
-            } catch (e) {
-                f.error = e as string;
-            }
-        }
         this.savedCommandText = input;
-        return fragments;
+        return splitCommands(input);
     }
     private shiftFragments(): CommandFragment | undefined {
         const removed = this.fragments.shift();
@@ -272,6 +265,9 @@ export class ExecutionEngine {
         if (!this.fragments.length) {
             this.clearState(); return;
         }
+        // Earlier commands in the batch can introduce a symbol used by this one.
+        try { frag.ast = this.parser().parse(frag.text, "cmd"); }
+        catch (e) { frag.error = String(e); }
         if (!frag.ast || frag.ast.type !== NodeType.CMD || !frag.ast.name || frag.error) {
             this.reportError(HSError.unknownCmd(frag.error || frag.text));
             return null;

@@ -1,5 +1,4 @@
 import { HSContext, HilbertSystem } from "../core/core.js";
-import { HSParser } from "../core/parser.js";
 import { Proposition } from "../core/deduction.js";
 import { LangMgr } from "../../lang.js";
 
@@ -441,7 +440,7 @@ export class SheetGui {
         const saved = this.hs.saveContext();
         this.hs.loadContext(this.hs.createEmptyContext());
         try {
-            this.hs.fromCmd(this.hs.genCmd(ctx.props).map(c => new HSParser().parse(c, "cmd")));
+            this.hs.fromCmd(this.hs.genCmd(ctx.props).map(c => this.hs.parser().parse(c, "cmd")));
         } catch (e) {
             // 源props是合法状态，正常不会失败；失败则退回空表
             this.hs.clear();

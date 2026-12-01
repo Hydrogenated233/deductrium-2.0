@@ -27,5 +27,7 @@ export var NodeType;
     NodeType[NodeType["APP"] = 22] = "APP";
     NodeType[NodeType["CHECK"] = 23] = "CHECK";
     NodeType[NodeType["UFN"] = 24] = "UFN";
+    // User-defined HS constants are terms, never variable binders.
+    NodeType[NodeType["ATOM_CONST"] = 25] = "ATOM_CONST";
 })(NodeType || (NodeType = {}));
 //# sourceMappingURL=asttype.js.map

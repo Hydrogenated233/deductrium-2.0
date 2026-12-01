@@ -7,6 +7,7 @@ import { createRulePreview } from "./gui/rule-preview.js";
 import { AST, MatchTable } from "./core/ast.js";
 import { Deduction, Proposition } from "./core/deduction.js";
 import { HilbertSystem } from "./core/core.js";
+import { DefinitionCommand, definitionCommands, isDefinitionCommand } from "./core/definitions.js";
 import { HSError, HSErrorInfo, isHSErrorInfo } from "./core/error.js";
 import { AtomSolver } from "./core/assert.js";
 import { MSBT, MCPT, MCNT } from "./core/combine.js";
@@ -43,8 +44,8 @@ export class HSLayer {
     private activeRuleFolder: ListNode | null = null;
     private ruleListView = new TreeListViewer(this.ruleList, document.getElementById('ruleList')!);
     private propListView = new TreeListViewer(this.hilbertSystem.props, document.getElementById('propList')!);
-    private cmdEngine = new ExecutionEngine();
-    private cmdInput = new SyntaxEditor(document.getElementById('hs-cmd-input')!, new HSParser, "", 'cmds');
+    private cmdEngine = new ExecutionEngine(() => this.hilbertSystem.parser());
+    private cmdInput = new SyntaxEditor(document.getElementById('hs-cmd-input')!, this.hilbertSystem.parser(), "", 'cmds');
     private cmdUIMgr: CommandUIManager;
     private serde = new Serde(this, this.hilbertSystem, this.ruleList, this.propListView, this.ruleListView);
     private sheetGui = new SheetGui(this.hilbertSystem);
@@ -78,7 +79,7 @@ export class HSLayer {
             this.lastGateViewer = undefined;
             gateContent.replaceChildren();
             if (this.lastGateAST && (!rewards || rewards.has("copygateD"))) {
-                this.lastGateViewer = new SyntaxViewer(gateContent, new HSParser(), this.lastGateAST.toString(),
+                this.lastGateViewer = new SyntaxViewer(gateContent, this.hilbertSystem.parser(), this.lastGateAST.toString(),
                     this.lastGateAST.type === NodeType.RULE ? "rule" : "wff");
             }
         }
@@ -125,7 +126,7 @@ export class HSLayer {
         for (const rule of this.hilbertSystem.rules.values()) {
             if (rule.error) continue;
             try {
-                const ruleAst = new HSParser().parse(rule.toString(), "rule");
+                const ruleAst = this.hilbertSystem.parser().parse(rule.toString(), "rule");
                 if (ruleAst && ruleAst.equal(ast)) return true;
             } catch { }
         }
@@ -145,7 +146,7 @@ export class HSLayer {
                 span.parentElement?.parentElement?.classList.add("invalid");
             }
             if (it.children) { span.innerText = "📂 " + it.name; return; }
-            new SyntaxViewer(span, new HSParser, this.hilbertSystem.rules.get(it.name)!.toString() || "", 'rule')
+            new SyntaxViewer(span, this.hilbertSystem.parser(), this.hilbertSystem.rules.get(it.name)!.toString() || "", 'rule')
         };
         this.ruleListView.renderName = it => it.children ? "" : it.name;
         this.ruleListView.onRename = (r, name) => {
@@ -292,7 +293,7 @@ export class HSLayer {
                     e => [e.ast.name, document.getElementById('propRows')!.querySelector(`div[data-uuid='${e.uuid}'] .inner>span.token-atom-var`)!] as [string, HTMLElement]
                 );
                 const mainspan = document.createElement("span");
-                const mainView = new SyntaxViewer(span, new HSParser, null, 'wff', this.hilbertSystem.getReplvarsInfo());
+                const mainView = new SyntaxViewer(span, this.hilbertSystem.parser(), null, 'wff', this.hilbertSystem.getReplvarsInfo());
                 mainView.setOutterDummyVars(dummyVars);
                 const astText = ast.toString();
                 mainView.setCode(astText);
@@ -321,7 +322,7 @@ export class HSLayer {
                     if (postSpan.hasChildNodes()) span.appendChild(postSpan);
                 }
             } else {
-                new SyntaxViewer(span, new HSParser, mainAST.toString(), 'wff', this.hilbertSystem.getReplvarsInfo());
+                new SyntaxViewer(span, this.hilbertSystem.parser(), mainAST.toString(), 'wff', this.hilbertSystem.getReplvarsInfo());
             }
 
         }
@@ -336,7 +337,7 @@ export class HSLayer {
                 const data = item.from.data;
                 val = `${data.deduction} ${data.conditions.map(p => p.name || p.id).join(" ")}`;
             }
-            new SyntaxViewer(span, new HSParser, val, "cmd");
+            new SyntaxViewer(span, this.hilbertSystem.parser(), val, "cmd");
             return span;
         };
         this.propListView.onRename = (p, name) => {
@@ -546,6 +547,7 @@ export class HSLayer {
             macro: ["m"], hyp: ["hyp"], mcpt: ["mcpt"], mnt: ["mcnt"],
         };
         for (const command of commands[reward] ?? []) this.unlockBasicRuleCmd(command);
+        if (isDefinitionCommand(reward)) this.unlockDefinitionCommand(reward);
         if (reward === "mct" || reward === "mdt" || reward === "mcpt") this.unlockMetaBlock("c");
         if (reward === "1st" || reward === "mcvt" || reward === "mvt" || reward === "met") this.unlockMetaBlock("v");
         if (reward === "mkdir") this.unlockMetaBlock("f");
@@ -628,12 +630,13 @@ export class HSLayer {
             const folders = this.hilbertSystem.expand(target.step) || [];
             for (const f of folders) { if (!f.uuid) f.uuid = this.propListView.idCounter++; this.propListView.expandedFolders.add(f.uuid); }
         } else {
-            const rule = this.hilbertSystem.getD(new HSParser().parse(target.name, "dname"));
+            const rule = this.hilbertSystem.getD(this.hilbertSystem.parser().parse(target.name, "dname"));
             if (!rule.step || rule.error) throw HSError.atomicStep(rule.name);
-            const commands = this.hilbertSystem.genCmd(rule.step).map(c => new HSParser().parse(c, "cmd"));
+            const commands = this.hilbertSystem.genCmd(rule.step).map(c => this.hilbertSystem.parser().parse(c, "cmd"));
             this.survivalAccess?.checkReplay(commands, this.hilbertSystem);
             // Validate in isolation before opening a new sheet or mutating the current proof.
             const check = new HilbertSystem(); check.rules = new Map(this.hilbertSystem.rules);
+            check.definitions.restore(this.hilbertSystem.definitions.serialize());
             check.fromCmd(commands);
             if (this.hilbertSystem.props.length) {
                 this.sheetGui.addSheet(false);
@@ -701,7 +704,7 @@ export class HSLayer {
             else {
                 this.sheetGui.saveCurrentSheet();
                 if (target.kind === "step") this.navigator.enterStep(target.step);
-                else this.navigator.enterRule(new HSParser().parse(target.name, "dname"));
+                else this.navigator.enterRule(this.hilbertSystem.parser().parse(target.name, "dname"));
             }
         });
     }
@@ -727,7 +730,7 @@ export class HSLayer {
                     prompt: LangMgr.text.plsEnterRuleName, default: "", parse: e => {
                         let ast: AST;
                         try {
-                            ast = new HSParser().parse(e, "dname");
+                            ast = this.hilbertSystem.parser().parse(e, "dname");
                             this.checkInteractiveRule(ast);
                             // msbt 是元规则（不注册为规则实体），跳过 getD 校验；
                             // 但规则模板的结论须为 xx↔xx/xx=xx，第一时间检查
@@ -788,7 +791,7 @@ export class HSLayer {
                 prompt, default: defaultValue, parse: e => {
                     let ast: AST;
                     try {
-                        ast = new HSParser().parse(e, mode === "prop" ? "ast" : mode as any);
+                        ast = this.hilbertSystem.parser().parse(e, mode === "prop" ? "ast" : mode as any);
                         if (mode === "item") ast.checkITEM();
                         if (mode === "wff") ast.checkWFF();
                         if (mode === "prop" && !this.hilbertSystem.getP(ast.name)) throw HSError.matchCond(condsLength + 1, HSError.pname404(ast.name))
@@ -828,7 +831,7 @@ export class HSLayer {
                     prompt: args.length ? LangMgr.text.plsEnterNewProp : LangMgr.text.plsEnterProp, default: "", parse: e => {
                         let ast: AST;
                         try {
-                            ast = new HSParser().parse(e, "wff");
+                            ast = this.hilbertSystem.parser().parse(e, "wff");
                             return { success: true, value: ast };
                         } catch (e) {
                             return { success: false, error: e as HSErrorInfo }
@@ -851,7 +854,34 @@ export class HSLayer {
             this.propListView.refresh();
         });
     }
+    private unlockDefinitionCommand(command: DefinitionCommand) {
+        const prompts = command === "mc" ? ["definitionName", "definitionWitness", "definitionBody"] as const
+            : command === "mf" ? ["definitionName", "definitionParams", "definitionWitness", "definitionBody"] as const
+                : ["definitionName", "definitionParams", "definitionBody"] as const;
+        defineCommand(command, (args, onlyParse) => {
+            if (args.length === prompts.length) return null;
+            if (args.length > prompts.length) throw HSError.definition("arguments");
+            const isBody = args.length === prompts.length - 1;
+            if (!onlyParse) this.cmdInput.setParserArgs(isBody ? "wff" : "name");
+            return {
+                prompt: LangMgr.text[prompts[args.length]], default: "",
+                parse: input => {
+                    const text = input.trim();
+                    const ast = isBody ? this.hilbertSystem.parser().parseCompleteWff(text)
+                        : text ? new AST(NodeType.ATOM_ITEM, text) : undefined;
+                    return ast ? { success: true, value: ast }
+                        : { success: false, error: HSError.definition("arguments") };
+                },
+            };
+        }, args => {
+            this.survivalAccess?.checkCommand(command);
+            const rule = this.hilbertSystem.defineSymbol(command, args, this.sheetGui.sheets.map(sheet => sheet.ctx));
+            (this.activeRuleFolder?.children ?? this.ruleList).push({ name: rule.name.name, uuid: 0 });
+            this.ruleListView.refresh();
+        });
+    }
     unlockBasicRuleCmd(command?: "m" | "hyp" | "mcpt" | "mcnt") {
+        if (!command) for (const definition of definitionCommands) this.unlockDefinitionCommand(definition);
         if (!command || command === "m") defineCommand('m', (args: AST[]) => {
             if (args.length === 0) {
                 this.hilbertSystem.checkConclusionInPropList();
@@ -890,7 +920,7 @@ export class HSLayer {
                     prompt: LangMgr.text.plsEnterHyp, default: "", parse: e => {
                         let ast: AST;
                         try {
-                            ast = new HSParser().parse(e, "wff");
+                            ast = this.hilbertSystem.parser().parse(e, "wff");
                             return { success: true, value: ast };
                         } catch (e) {
                             return { success: false, error: e as HSErrorInfo }
@@ -913,7 +943,7 @@ export class HSLayer {
                     prompt: LangMgr.text.plsEnterHyp, default: "", parse: e => {
                         let ast: AST;
                         try {
-                            ast = new HSParser().parse(e, "wff");
+                            ast = this.hilbertSystem.parser().parse(e, "wff");
                             return { success: true, value: ast };
                         } catch (e) {
                             return { success: false, error: e as HSErrorInfo }
@@ -959,10 +989,10 @@ export class HSLayer {
                     let ast: AST;
                     try {
                         if (mode === "item") {
-                            ast = new HSParser().parse(e, "item");
+                            ast = this.hilbertSystem.parser().parse(e, "item");
                             MCNT.getsubIndices(ast); // 预校验换名规则格式
                         } else {
-                            ast = new HSParser().parse(e, "wff");
+                            ast = this.hilbertSystem.parser().parse(e, "wff");
                             // 原子：可能是推理步骤引用（如 1/a），查表命中则当步骤；否则必须是合法wff
                             if (ast.isAtom()) {
                                 if (!this.hilbertSystem.getP(ast.name)) ast.checkWFF();
@@ -996,7 +1026,7 @@ export class HSLayer {
                     prompt: type === "f" ? LangMgr.text.plsEnterFolderName : type === "v" ? LangMgr.text.plsEnterVar : LangMgr.text.plsEnterHyp, default: "", parse: e => {
                         let ast: AST;
                         try {
-                            ast = new HSParser().parse(e, type === "c" ? "wff" : "item");
+                            ast = this.hilbertSystem.parser().parse(e, type === "c" ? "wff" : "item");
                             return { success: true, value: ast };
                         } catch (e) {
                             return { success: false, error: e as HSErrorInfo }
@@ -1020,7 +1050,7 @@ export class HSLayer {
                     prompt: LangMgr.text.plsEnterProp, default: "", parse: e => {
                         let ast: AST;
                         try {
-                            ast = new HSParser().parse(e, "item");
+                            ast = this.hilbertSystem.parser().parse(e, "item");
                             return { success: true, value: ast };
                         } catch (e) {
                             return { success: false, error: e as HSErrorInfo }
@@ -1150,7 +1180,7 @@ export class HSLayer {
             prompt: prefix + prompt, default: "", parse: e => {
                 let ast: AST;
                 try {
-                    ast = new HSParser().parse(e, mode as any);
+                    ast = this.hilbertSystem.parser().parse(e, mode as any);
                     if (mode === "wff") {
                         // 原子：可能是推理步骤引用（如 1/a），查表命中则当步骤；否则必须是合法wff
                         if (ast.isAtom()) {
@@ -1217,7 +1247,7 @@ export class HSLayer {
                 if (definition) rest = definition.slice(definition.indexOf(":") + 1).trim();
                 const ax = rest.startsWith("ax:");
                 const end = rest.indexOf(";");
-                const ast = new HSParser().parse(ax ? rest.slice(3) : rest.slice(0, end), "rule");
+                const ast = this.hilbertSystem.parser().parse(ax ? rest.slice(3) : rest.slice(0, end), "rule");
                 const assertions = ast.nodes.filter(e => e.type === NodeType.ASSERT).map(e => AtomSolver.fromAST(e));
                 const conditions = ast.nodes.filter(e => e.type !== NodeType.ASSERT);
                 const rule = new Deduction(new Set, new AST(NodeType.ATOM_DNAME, name), assertions, conditions, conditions.pop()!);
@@ -1241,7 +1271,7 @@ export class HSLayer {
                 const { rule, steps } = pending.get(name)!;
                 hs.loadContext(hs.createEmptyContext());
                 try {
-                    const parseCmd = (cmd: string) => new HSParser().parse(cmd, "cmd");
+                    const parseCmd = (cmd: string) => this.hilbertSystem.parser().parse(cmd, "cmd");
                     // Saved macro bodies omit the hypotheses encoded in the rule header.
                     hs.fromCmd(rule.assertions.map(assertion => parseCmd("hyp " + AtomSolver.print(assertion))));
                     hs.fromCmd(rule.conditions.map(condition => parseCmd("hyp " + condition)));

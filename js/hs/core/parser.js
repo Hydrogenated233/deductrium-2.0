@@ -61,10 +61,24 @@ const commandDefs = {
     m: { params: [] },
     mcpt: { params: [{ type: 'ast', astType: 'wff' }] },
     mcnt: { params: [{ type: 'ast', astType: 'wff' }, { type: 'ast', astType: 'item' }] },
+    mc: { params: [{ type: 'atom_token' }, { type: 'atom_token' }, { type: 'ast', astType: 'wff' }] },
+    mf: { params: [{ type: 'atom_token' }, { type: 'atom_token' }, { type: 'atom_token' }, { type: 'ast', astType: 'wff' }] },
+    mprd: { params: [{ type: 'atom_token' }, { type: 'atom_token' }, { type: 'ast', astType: 'wff' }] },
     // axiom: { params: [{ type: 'atom_token' }, { type: 'ast', astType: 'wff' }] },
     // assert: { params: [{ type: 'atom_token' }, { type: 'ast', astType: 'wff' }, { type: 'ast', astType: 'wff', optional: true, repeat: true, separator: ',' }] },
 };
+const paramsRequireFullInput = (cmd) => cmd === "mc" || cmd === "mf" || cmd === "mprd";
 export class HSParser {
+    getDefinition;
+    constructor(getDefinition = () => undefined) {
+        this.getDefinition = getDefinition;
+    }
+    isCustomConstant(name) { return this.getDefinition(name)?.command === "mc"; }
+    // Unlike the editor's partial parse, definition bodies must consume all input.
+    parseCompleteWff(text) {
+        const ast = this.parse(text, "wff");
+        return this.token || ast?.end !== text.trimEnd().length ? undefined : ast;
+    }
     allowReplaceTokenType(type) {
         return !(type.startsWith("rule") || type.startsWith("cmd"));
     }
@@ -243,11 +257,15 @@ export class HSParser {
                     this.tokenizeAST(text);
                 }
                 else if (paramDef.type === 'atom_token') {
-                    const start = this.cursor;
-                    while (this.cursor < text.length && !charSeps.includes(text[this.cursor])) {
+                    while (this.cursor < text.length && /[^\S\n;]/.test(text[this.cursor])) {
                         this.pushSpaceToken(text);
                         this.cursor++;
                     }
+                    const start = this.cursor;
+                    while (this.cursor < text.length && !/[\s;]/.test(text[this.cursor]))
+                        this.cursor++;
+                    if (this.cursor === start)
+                        break;
                     const word = text.slice(start, this.cursor);
                     this.tokens.push({
                         type: "cmd-atom-param",
@@ -421,15 +439,23 @@ export class HSParser {
                 }
                 else {
                     for (const p of params) {
-                        if (p.type === "ast") {
+                        if (p.type === "atom_token") {
+                            if (this.token?.type !== "cmd-atom-param")
+                                break;
+                            args.push(new AST(NodeType.ATOM_ITEM, this.token.text).range(this.token.start, this.token.end));
+                            this.nextSym();
+                        }
+                        else if (p.type === "ast") {
                             // 参数不足时优雅停止（剩余参数由交互式补全），避免解析崩溃
-                            if (!this.token)
+                            if (!this.token || this.token.type === "cmd")
                                 break;
                             args.push(this.parseWFF(p.astType === "wff" ? F3 : p.astType === "item" ? T3 : U3));
                         }
                     }
                 }
             }
+            if (paramsRequireFullInput(cmd) && this.token && this.token.type !== "cmd")
+                throw new Error("Unexpected definition argument");
         }
         else if (cmdToken.text === "#nf" || cmdToken.text === "#of" || cmdToken.text === "#dt") {
             // assert
@@ -674,6 +700,8 @@ export class HSParser {
                 leftToken.type = "atom-item";
         }
         else if (left.type === NodeType.PRED && !predSyms.includes(left.name)) {
+            if (this.getDefinition(left.name)?.command === "mprd")
+                throw new Error("A predicate is not a term");
             // 函数调用在项位置（如 Pr2(x)=0、S(x)=y 中的 Pr2(x)/S(x)）：
             // 之前按 wff 上下文解析成了 PRED，作为谓词操作数时应转回 FN（项）
             left.type = NodeType.FN;
@@ -820,6 +848,8 @@ export class HSParser {
         if (this.token?.text === '(') {
             tokens.add(this.token);
             if (left) {
+                if (left.type === NodeType.ATOM_CONST && left.end === this.token.start)
+                    throw new Error("A constant cannot take arguments");
                 // 若left不是标准的函数/谓词命名，或left跟后面括号之间有空格，则在此截止
                 if ((!left.name.match(/^[a-zA-Z]/) && left.name !== "#nf" && left.name !== "#of" && left.name !== "#dt" && left.name !== "#sb") || left.end !== this.token.start) {
                     // 括号可能是下一个要parse的AST，留给后面处理
@@ -928,7 +958,13 @@ export class HSParser {
                 }
                 else
                     tokens.add(closeparen);
-                const ast = new AST(isItem === T3 ? NodeType.FN : NodeType.PRED, left.name, ...args).range(start, this.tokens[this.cursor - 2].end);
+                const definition = this.getDefinition(left.name);
+                if (definition && (args.length !== definition.arity || definition.command === "mprd" && isItem === T3)) {
+                    throw new Error("Invalid application of a defined symbol");
+                }
+                const type = definition?.command === "mf" || isItem === T3 ? NodeType.FN : NodeType.PRED;
+                leftToken.type = type === NodeType.FN ? "fn" : "pred";
+                const ast = new AST(type, left.name, ...args).range(start, this.tokens[this.cursor - 2].end);
                 tokens.forEach(t => t.parentAST = ast);
                 return ast;
             }
@@ -1043,6 +1079,11 @@ export class HSParser {
         const start = token.start;
         let nodeType;
         let name = token.text;
+        if (token.type === 'atom' && this.isCustomConstant(name)) {
+            token.type = 'atom-const';
+            this.nextSym();
+            return new AST(NodeType.ATOM_CONST, name).range(start, token.end);
+        }
         if (token.type === 'atom') {
             if (!isItem && !name.match(/^[a-z\#]/)) {
                 token.type = 'atom-wff';
@@ -1069,6 +1110,8 @@ export class HSParser {
         if (!token || (token.type !== 'atom')) {
             throw new Error(`Expected variable, but got "${token?.text}"`);
         }
+        if (this.isCustomConstant(token.text))
+            throw new Error("A constant cannot be a variable");
         token.type = "atom-free-var";
         if (this.replvarTable?.var?.has(token.text))
             token.type = "replvar-var";
@@ -1077,7 +1120,7 @@ export class HSParser {
         return new AST(NodeType.ATOM_ITEM, token.text).range(start, token.end);
     }
     static stringify(ast, parenthese) {
-        if (ast.type === NodeType.ATOM_ITEM || ast.type === NodeType.ATOM_WFF || ast.type === NodeType.ATOM_DNAME || ast.type === NodeType.ATOM_UKNOWN)
+        if (ast.type === NodeType.ATOM_CONST || ast.type === NodeType.ATOM_ITEM || ast.type === NodeType.ATOM_WFF || ast.type === NodeType.ATOM_DNAME || ast.type === NodeType.ATOM_UKNOWN)
             return ast.name;
         const left = parenthese ? "(" : "";
         const right = parenthese ? ")" : "";

@@ -144,6 +144,10 @@ export class LangMgr {
         kbNotes: { zh: '笔记', en: "Notes" },
         inputWay: { zh: '输入方式', en: "Input" },
         kbEmpty: { zh: '暂无笔记。在游戏中通过相应方块或获得对应奖励以解锁知识。', en: "No notes yet. Unlock knowledge by passing tiles or obtaining matching rewards in game." },
+        definitionName: { zh: "请输入新符号名", en: "Enter the new symbol name" },
+        definitionParams: { zh: "请输入参数变量，用逗号分隔", en: "Enter parameter variables separated by commas" },
+        definitionWitness: { zh: "请输入见证变量名", en: "Enter the witness variable" },
+        definitionBody: { zh: "请输入定义正文（公式）", en: "Enter the defining formula" },
         kbEmptyCreative: { zh: '（创造模式应显示全部知识，此提示不应出现）', en: "(Creative mode should show all notes; this message should not appear)" },
     };
     static formalize = {
@@ -443,6 +447,18 @@ export class LangMgr {
                 return zh ? `未知推理步骤：${info.propName}` : `unknown deduction step: ${info.propName}`;
             case "unknownCmd":
                 return zh ? `未知命令：${info.command}` : `unknown command: ${info.command}`;
+            case "definition": {
+                const messages = {
+                    arguments: ["定义参数不完整或过多", "Wrong number of definition arguments"],
+                    name: ["新符号名须由小写字母开头，只能包含小写字母、数字和下划线", "Use a lowercase name with letters, digits or underscores"],
+                    variables: ["参数和见证必须是互不相同的变量（参数用逗号分隔）", "Parameters and witness must be distinct variables (separate parameters with commas)"],
+                    recursive: ["定义正文不能引用新符号本身", "A definition cannot refer to its own symbol"],
+                    free: ["定义正文不能包含参数和见证以外的自由变量、元变量或未化简的替换", "The body may not contain other free variables, metavariables or unresolved substitutions"],
+                    capture: ["用新函数替换见证会捕获参数，请先换名", "Substituting the new function would capture a parameter; rename the bound variable first"],
+                    witness: ["定义正文中必须自由出现见证变量", "The witness variable must occur free in the body"],
+                };
+                return messages[info.reason][zh ? 0 : 1];
+            }
             case "lockedFeature":
                 return zh ? `尚未解锁：${info.feature}` : `not unlocked: ${info.feature}`;
             case "quantifyAxiomOnly":

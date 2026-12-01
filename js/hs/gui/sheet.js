@@ -1,4 +1,3 @@
-import { HSParser } from "../core/parser.js";
 import { LangMgr } from "../../lang.js";
 // sheet页签UI：负责tab栏渲染与全部sheet操作逻辑（切换/新建/删除/重命名/保存）
 // 数据操作直接作用于注入的hilbertSystem；需要刷新列表UI时才通知HSLayer回调
@@ -498,7 +497,7 @@ export class SheetGui {
         const saved = this.hs.saveContext();
         this.hs.loadContext(this.hs.createEmptyContext());
         try {
-            this.hs.fromCmd(this.hs.genCmd(ctx.props).map(c => new HSParser().parse(c, "cmd")));
+            this.hs.fromCmd(this.hs.genCmd(ctx.props).map(c => this.hs.parser().parse(c, "cmd")));
         }
         catch (e) {
             // 源props是合法状态，正常不会失败；失败则退回空表

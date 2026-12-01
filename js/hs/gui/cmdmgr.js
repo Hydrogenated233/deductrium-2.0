@@ -32,6 +32,10 @@ export function splitCommands(input) {
     return result;
 }
 export class ExecutionEngine {
+    parser;
+    constructor(parser = () => new HSParser()) {
+        this.parser = parser;
+    }
     onIdleEscape;
     beforeCommand;
     transformInput;
@@ -169,17 +173,8 @@ export class ExecutionEngine {
     }
     // ---------------------- 内部方法 ----------------------
     parseAll(input) {
-        const fragments = splitCommands(input);
-        for (const f of fragments) {
-            try {
-                f.ast = new HSParser().parse(f.text, "cmd");
-            }
-            catch (e) {
-                f.error = e;
-            }
-        }
         this.savedCommandText = input;
-        return fragments;
+        return splitCommands(input);
     }
     shiftFragments() {
         const removed = this.fragments.shift();
@@ -212,6 +207,13 @@ export class ExecutionEngine {
         if (!this.fragments.length) {
             this.clearState();
             return;
+        }
+        // Earlier commands in the batch can introduce a symbol used by this one.
+        try {
+            frag.ast = this.parser().parse(frag.text, "cmd");
+        }
+        catch (e) {
+            frag.error = String(e);
         }
         if (!frag.ast || frag.ast.type !== NodeType.CMD || !frag.ast.name || frag.error) {
             this.reportError(HSError.unknownCmd(frag.error || frag.text));

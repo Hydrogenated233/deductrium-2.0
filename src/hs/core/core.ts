@@ -5,6 +5,7 @@ import { combineRules, assertToAST, genConditionStep, genQuantStep, genUnivStep,
 import { Deduction, DeductionStep, Proposition } from "./deduction.js";
 import { HSError, HSErrorInfo, isHSErrorInfo } from "./error.js";
 import { HSParser } from "./parser.js";
+import { DefinitionCommand, SymbolDefinitions } from "./definitions.js";
 import { getNumberLiteralDefinition } from "./number/literals.js";
 import { generateNumberProof } from "./number/natural.js";
 import { generateIntegerProof } from "./number/integer.js";
@@ -22,6 +23,13 @@ export interface HSContext {
 export class HilbertSystem {
     rules: Map<string, Deduction> = new Map;
     props: Proposition[] = [];
+    readonly definitions = new SymbolDefinitions();
+
+    parser() { return new HSParser(name => this.definitions.get(name)); }
+
+    defineSymbol(command: DefinitionCommand, args: AST[], contexts: readonly HSContext[] = []) {
+        return this.definitions.add(command, args, this.rules, [this.saveContext(), ...contexts]);
+    }
 
     // 内部状态缓存
     private activeProp: Proposition | null = null;
@@ -468,7 +476,7 @@ export class HilbertSystem {
                     try { this.hyp(assertToAST(a)); assertCount++; } catch (e) { if ((e as HSErrorInfo)?.type === "assertNeverFail") continue; throw e; }
                 }
                 const commands = generator.generateStep(assertCount);
-                this.fromCmd(commands.map(command => new HSParser().parse(command, "cmd")));
+                this.fromCmd(commands.map(command => this.parser().parse(command, "cmd")));
                 steps = this.props.slice(0);
             } finally {
                 this.loadContext(saved);
@@ -514,7 +522,7 @@ export class HilbertSystem {
                     try { this.hyp(assertToAST(a)); assertCount++; } catch (e) { if ((e as HSErrorInfo)?.type === "assertNeverFail") continue; throw e; }
                 }
                 const commands = generator.generateStep(templateRule, templateProp, isMcptTemplate, targetIsStep, assertCount);
-                this.fromCmd(commands.map(command => new HSParser().parse(command, "cmd")));
+                this.fromCmd(commands.map(command => this.parser().parse(command, "cmd")));
                 steps = this.props.slice(0);
             } finally {
                 this.loadContext(saved);
@@ -652,7 +660,7 @@ export class HilbertSystem {
         try {
             this.clear();
             for (const s of cmdStrs) {
-                const cmd = new HSParser().parse(s, "cmd");
+                const cmd = this.parser().parse(s, "cmd");
                 this.fromCmd([cmd]);
             }
             // 树尾结论应等于 wff，否则说明生成/执行失败
@@ -1123,7 +1131,7 @@ export class HilbertSystem {
             if (conditions.length !== deduction.conditions.length) throw HSError.inconsistCondNum;
             this.checkConditionsBeforeAppend(conditions);
             for (const [name, isItem] of deduction.replaceNames) {
-                if (isItem) replaceValues[name]?.becomeItem();
+                if (isItem) replaceValues[name]?.becomeItem(symbol => this.definitions.get(symbol)?.command === "mprd");
             }
             const originReplaceValues = Object.assign({}, replaceValues);
             // 按 replaceNames 顺序重建，使 getCmd 的 Object.values 序列化与

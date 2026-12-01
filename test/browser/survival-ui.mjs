@@ -62,6 +62,7 @@ try {
                     check(hidden(gateRow), 'gate recall initially locked');
                     hit('dL');
                 } else {
+                    check(['mc', 'mf', 'mprd'].every(name => !!getCommand(name)), 'creative exposes all definition commands');
                     check(!display.classList.contains('hs-plain-items'), 'creative italic terms');
                     check(!display.classList.contains('hs-literal-assertions'), 'creative compact notation');
                     check(!hidden(folderButton), 'creative folder button');
@@ -216,6 +217,46 @@ try {
                     game.saveload.deserialize(earned);
                     check(hit('#ω') && tt.tableData.every(node => !node.ttErr && node.ttType), 'slot switch restores Ord before checking entries');
                     check(game.hsLayer.hilbertSystem.rules.get('.filter')?.step?.length, 'slot switch restores checked lemma');
+
+                    const { getCommand } = await import('/js/hs/gui/cmdmgr.js');
+                    const layer = game.hsLayer, hs = layer.hilbertSystem;
+                    const beforeDefinitions = structuredClone(game.saveload.serialize());
+                    const definitions = ['mc', 'mf', 'mprd'];
+                    check(definitions.every(name => !getCommand(name)), 'definition commands initially locked');
+                    for (const [i, name] of definitions.entries()) {
+                        check(hit(name) && !!getCommand(name) && game.isInfoUnlocked(name), name + ' unlocks on its existing map reward');
+                        check(definitions.slice(i + 1).every(other => !getCommand(other)), 'only the corresponding command unlocks');
+                    }
+                    document.querySelector('button[data-layer="D-layer"]').click();
+                    const submit = text => {
+                        layer.cmdInput.setValue(text);
+                        document.querySelector('#cmd-ok-btn').click();
+                    };
+                    submit('mc empty');
+                    check(layer.cmdEngine.isExecuting(), 'definition prompts for missing arguments');
+                    submit('x');
+                    submit('∀y:¬y∈x');
+                    check(!layer.cmdEngine.isExecuting() && hs.rules.has('dcempty'), 'interactive constant definition succeeds');
+                    submit('mf pick x,y z z=x; mprd isempty x x=empty');
+                    check(hs.rules.has('dfpick') && hs.rules.has('dvisempty'), 'full commands add both definitions');
+                    submit('a7 empty');
+                    check(hs.props.at(-1)?.ast.toString() === 'empty=empty', 'a custom constant works as a term');
+                    check(!!document.querySelector('#ruleList .token-atom-const'), 'custom constant highlighting is active');
+                    hit('macro');
+                    await Promise.resolve();
+                    submit('m zUsesEmpty');
+                    check(hs.rules.get('zUsesEmpty')?.step?.length, 'a proof using the constant can be recorded');
+                    await Promise.resolve();
+                    submit('zUsesEmpty');
+                    const savedDefinitions = structuredClone(game.saveload.serialize());
+                    game.saveload.deserialize(beforeDefinitions);
+                    check(definitions.every(name => !getCommand(name)) && !hs.rules.has('dcempty'), 'slot switch relocks definitions');
+                    game.saveload.deserialize(savedDefinitions);
+                    check(definitions.every(name => !!getCommand(name)), 'earned definition commands restore from save');
+                    check(['dcempty', 'dfpick', 'dvisempty'].every(name => hs.rules.has(name) && !hs.rules.get(name).error), 'definition axiom schemas restore');
+                    check(hs.props.at(-1)?.ast.toString() === 'empty=empty', 'proofs with custom constants replay after loading');
+                    check(hs.rules.get('zUsesEmpty')?.step?.length && !hs.rules.get('zUsesEmpty').error, 'recorded rules with the constant replay after loading');
+
                 });
                 assert.deepEqual(errors, []);
                 console.log(JSON.stringify({ viewport, survivalOrdinalRewards: true }));

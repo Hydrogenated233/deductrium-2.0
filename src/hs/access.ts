@@ -1,9 +1,9 @@
 import { NodeType } from "../asttype.js";
 import { AST } from "./core/ast.js";
 import { HilbertSystem } from "./core/core.js";
+import { isDefinitionCommand } from "./core/definitions.js";
 import { Deduction, Proposition } from "./core/deduction.js";
 import { HSError } from "./core/error.js";
-import { HSParser } from "./core/parser.js";
 
 // Gameplay permissions apply at the interactive boundary. Kernel replay and
 // built-in proof verification continue to use the complete inference system.
@@ -102,7 +102,8 @@ export class SurvivalAccess {
         visit(source, quantified);
     }
 
-    private checkCommand(name: string) {
+    checkCommand(name: string) {
+        if (isDefinitionCommand(name)) this.require(name, name);
         const unlocks: Record<string, string[]> = {
             m: ["macro"], hyp: ["hyp"], mcpt: ["mcpt"], mcnt: ["mnt"],
             cond: ["mct", "mdt", "mcpt"], var: ["1st", "mcvt", "mvt", "met"], dir: ["mkdir"],
@@ -116,6 +117,7 @@ export class SurvivalAccess {
     checkReplay(commands: AST[], system: HilbertSystem, scope: Proposition | null = null) {
         const preview = new HilbertSystem();
         preview.rules = new Map(system.rules);
+        preview.definitions.restore(system.definitions.serialize());
         for (const cmd of commands) {
             this.checkCommand(cmd.name);
             const active = preview.saveContext().activeProp ?? scope;
@@ -132,9 +134,10 @@ export class SurvivalAccess {
     }
 
     checkExpand(prop: Proposition, system: HilbertSystem) {
-        const parser = new HSParser();
+        const parser = system.parser();
         const preview = new HilbertSystem();
         preview.rules = new Map(system.rules);
+        preview.definitions.restore(system.definitions.serialize());
         preview.fromCmd(system.genCmd().map(cmd => parser.parse(cmd, "cmd")));
         const copy = preview.getP(String(prop.id));
         if (!copy) throw HSError.pname404(String(prop.id));

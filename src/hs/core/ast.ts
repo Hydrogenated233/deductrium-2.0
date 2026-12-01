@@ -37,15 +37,15 @@ export class AST {
         this.nodes = dst.nodes;
     }
     isAtom() { return this.type === NodeType.ATOM_UKNOWN || this.type === NodeType.ATOM_ITEM || this.type === NodeType.ATOM_WFF ? this.name : undefined; }
-    becomeItem() {
+    becomeItem(isDefinedPredicate: (name: string) => boolean = () => false) {
         if (this.type === NodeType.ATOM_UKNOWN || this.type === NodeType.ATOM_WFF && this.name.match(/^[^A-Z]/)) this.type = NodeType.ATOM_ITEM;
         // Command arguments initially use the ambiguous wff grammar, just as
         // the left operand of an equality does. Only named calls can become
         // functions; a relation such as x=y must still fail checkITEM().
-        if (this.type === NodeType.PRED && !["=", "@", "\\<", "\\>", "\\<=", "\\>=", "\\d", "\\c"].includes(this.name)) {
+        if (this.type === NodeType.PRED && !isDefinedPredicate(this.name) && !["=", "@", "\\<", "\\>", "\\<=", "\\>=", "\\d", "\\c"].includes(this.name)) {
             this.type = NodeType.FN;
         }
-        if (this.type === NodeType.SB) this.nodes[0].becomeItem();
+        if (this.type === NodeType.SB) this.nodes[0].becomeItem(isDefinedPredicate);
     }
     isReplvar() {
         const n = this.isAtom();
@@ -170,6 +170,7 @@ export class AST {
         if ((this.type !== NodeType.ATOM_UKNOWN && this.type !== NodeType.ATOM_ITEM) || !this.name.match(/^[a-z\$\#]/)) throw HSError.isNotVar(this);
     }
     checkITEM() {
+        if (this.type === NodeType.ATOM_CONST) return;
         if ((this.type === NodeType.ATOM_ITEM || this.type === NodeType.ATOM_UKNOWN) && !this.name.match(/^[A-Z]/)) return;
         if (this.type === NodeType.FN) {
             for (let i = 0; i < this.nodes.length; i++) {

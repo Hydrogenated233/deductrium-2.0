@@ -115,7 +115,8 @@ function replay(system: HilbertSystem, rules: Map<string, Deduction>, props: Pro
     const scratch = new HilbertSystem();
     scratch.rules = copyGraph(rules);
     scratch.renamedSysRule = new Map(system.renamedSysRule);
-    const parser = new HSParser();
+    scratch.definitions.restore(system.definitions.serialize());
+    const parser = scratch.parser();
     const mapped = new Map<Proposition, Proposition>();
     for (const p of flatten(props)) {
         try {
