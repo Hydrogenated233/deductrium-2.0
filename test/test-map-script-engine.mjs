@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 const root = process.env.MAP_SCRIPT_JS_ROOT ? pathToFileURL(path.resolve(process.env.MAP_SCRIPT_JS_ROOT) + path.sep) : new URL('../js/', import.meta.url);
 const load = relative => import(new URL(relative, root));
-const { createMapScriptEngine } = await load('hy/script-engine.js');
+const { checkWorldContent, createMapScriptEngine } = await load('hy/script-engine.js');
 const { createMapScriptState } = await load('hy/script.js');
 const { HSLayer } = await load('hs/main.js');
 const { HilbertSystem } = await load('hs/core/core.js');
@@ -74,10 +74,10 @@ test('derived rule unlock closes real dependencies and refuses unearned axioms',
     assert.equal(hs.hilbertSystem.rules.has('.i'), false);
     engine.restore(state);
     assert.ok(hs.hilbertSystem.rules.get('.i').step.length);
-    const missing = structuredClone(state); missing.engine.rules = ['.Z+s'];
+    const missing = structuredClone(state); missing.engine.rules = ['.\\Z+s'];
     assert.throws(() => engine.validateState(missing), /必需公理/);
     assert.throws(() => engine.restore(missing), /必需公理/);
-    assert.equal(hs.hilbertSystem.rules.has('.Z+s'), false);
+    assert.equal(hs.hilbertSystem.rules.has('.\\Z+s'), false);
 });
 
 test('restoring earned map rules preserves their row identities, folders and order', () => {
@@ -241,7 +241,7 @@ test('validateState and restore stage both engines before any live write', () =>
         const originalRules = [...hs.hilbertSystem.rules], originalCore = gui.core;
         state.engine.rules = ['.i']; state.engine.types = ['Bool'];
         if (reason === 'collision') state.engine.axioms.a1 = '⊢P';
-        if (reason === 'axiom-dependency') state.engine.rules = ['.Z+s'];
+        if (reason === 'axiom-dependency') state.engine.rules = ['.\\Z+s'];
         if (reason === 'tt-failure') state.engine.types = ['unknownTT'];
         assert.throws(() => engine.validateState(state), undefined, reason);
         assert.deepEqual([...hs.hilbertSystem.rules], originalRules);
@@ -257,4 +257,22 @@ test('ordinary a/d named custom axioms never become builtin placeholders', () =>
     hs.addRules('a1:ax:⊢P;\ndOther:ax:⊢Q;');
     const saved = new Serde(hs, hs.hilbertSystem, hs.ruleList, hs.propListView, hs.ruleListView).serializeRulelist();
     assert.match(saved, /a1:ax:⊢P/); assert.match(saved, /dOther:ax:⊢Q/);
+});
+
+test('legacy builtin IDs in map state, queries, and proofs resolve to the renamed rules', () => {
+    const canonical = String.raw`.\Z+s`;
+    const library = initialCreativeRules.split('\n').filter(line => !line.startsWith(canonical + ':')).join('\n');
+    const content = { definitions: [], knowledge: [], achievements: [], rules: [{
+        id: 'qLegacySum', statement: '⊢$x∈ℤ→$y∈ℤ→$x+$y=$y+$x', proof: 'd .Z+s $x $y',
+    }] };
+    checkWorldContent(content);
+    const { hs, tt, state } = fixture(library);
+    const engine = createMapScriptEngine(hs, tt, [content]);
+    state.engine.rules = ['.Z+s', 'qLegacySum'];
+    engine.validate({ op: 'unlock-rule', id: '.Z+s' });
+    engine.restore(state);
+    assert.ok(hs.getMapScriptRuleNames().includes(canonical));
+    assert.equal(hs.hilbertSystem.rules.has('.Z+s'), false);
+    assert.ok(hs.hilbertSystem.rules.get('qLegacySum')?.step?.length);
+    assert.equal(engine.query({ kind: 'rule-present', id: '.Z+s' }, state), true);
 });

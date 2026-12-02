@@ -1,3 +1,4 @@
+import { migrateBuiltinNames } from "./core/builtin-names.js";
 import { HSParser } from "./core/parser.js";
 import { initialCreativeRules, initialSurvivalRules } from "./core/initial.js";
 const staticAxioms = new Map([...initialCreativeRules.split("\n"), ...initialSurvivalRules.split("\n")]
@@ -29,6 +30,7 @@ export class Serde {
         };
     }
     deserialize(data) {
+        data = migrateBuiltinNames(data);
         this.hs.renamedSysRule = new Map(data.rsr ?? []);
         this.deserializeRulelist(data.r, data.mapRules ?? []);
         this.hsLayer.captureMapScriptRules?.(data.mapRules ?? []);
@@ -79,7 +81,7 @@ export class Serde {
         this.pv.setData(this.hs.props);
     }
     serializeRulelist() {
-        // 输出与 addRules 相同的字符串格式，每行前加 (uuid) 前缀（括号不会出现在规则名中，无歧义）
+        // 输出与 addRules 相同的字符串格式，每行前加 (uuid) 前缀
         const lines = [];
         const iter = (list) => {
             for (const n of list) {

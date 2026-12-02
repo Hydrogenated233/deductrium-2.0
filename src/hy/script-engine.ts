@@ -5,6 +5,7 @@ import type { MapScriptEngineEdit, MapScriptEngineQuery, MapScriptState } from '
 import { HSParser } from '../hs/core/parser.js';
 import { NodeType } from '../asttype.js';
 import { AST } from '../hs/core/ast.js';
+import { legacyBuiltinNames } from '../hs/core/builtin-names.js';
 import { Deduction } from '../hs/core/deduction.js';
 import { AtomSolver } from '../hs/core/assert.js';
 import { initialCreativeRules } from '../hs/core/initial.js';
@@ -34,14 +35,15 @@ export function checkWorldContent(content: WorldContent): void {
     const pending = new Map(content.rules.map(rule => [rule.id, rule]));
     for (const id of pending.keys()) if (system.rules.has(id)) throw Error('地图内容规则名冲突：' + id);
     const active = new Set<string>();
+    const canonicalId = (id: string) => system.rules.has(id) || pending.has(id) ? id : legacyBuiltinNames.get(id) ?? id;
     const visit = (id: string): void => {
         const entry = pending.get(id);
         if (!entry) return;
         if (active.has(id)) throw Error('地图内容证明循环：' + id);
         active.add(id);
         const line = worldTheoremLine(entry);
-        dependencies(line).forEach(visit);
-        view.addRules(line);
+        dependencies(line).forEach(dep => visit(canonicalId(dep)));
+        view.addRules(renameLine(line, id, canonicalId));
         const rule = system.rules.get(id);
         if (!checkedTheorem(rule, entry)) throw Error('地图定理证明无效：' + id + (rule?.error ? ' ' + String(rule.error.cause) : ''));
         active.delete(id); pending.delete(id);
@@ -126,10 +128,28 @@ function contentCatalog(content: readonly WorldContent[]): Map<string, string | 
     }
     return result;
 }
+function canonicalRuleId(collection: ReadonlyMap<string, string | null>, id: string): string {
+    return collection.has(id) ? id : legacyBuiltinNames.get(id) ?? id;
+}
 function catalogLine(collection: ReadonlyMap<string, string | null>, id: string): string | undefined {
-    const line = collection.get(id);
+    const line = collection.get(canonicalRuleId(collection, id));
     if (line === null) throw Error('地图内容规则名冲突：' + id);
     return line;
+}
+function renameLine(line: string, actual: string, actualName: (id: string) => string): string {
+    const [header, ...commands] = line.split(';');
+    const rename = (ast: AST): void => {
+        if (ast.type === NodeType.ATOM_DNAME && ast.name !== '#') ast.name = actualName(ast.name);
+        else ast.nodes.forEach(rename);
+    };
+    return actual + header.slice(header.indexOf(':')) + ';' + commands.map(text => {
+        if (!text.trim()) return text;
+        const cmd = parser.parse(text, 'cmd');
+        if (cmd.name !== 'd') return text;
+        const name = cmd.nodes[0];
+        rename(name);
+        return text.slice(0, name.start) + name.toString() + text.slice(name.end);
+    }).join(';');
 }
 function stageHS(hs: HSLayer, state: MapScriptState, content: readonly WorldContent[] = []): { view: HSLayer; rules: Map<string, Deduction> } {
     const localCatalog = contentCatalog(content);
@@ -142,23 +162,9 @@ function stageHS(hs: HSLayer, state: MapScriptState, content: readonly WorldCont
     if (earned) view.addRules(earned);
     const rules = new Map<string, Deduction>();
     const active = new Set<string>();
-    const requested = new Set(state.engine.rules);
+    const canonicalId = (id: string) => canonicalRuleId(localCatalog, id);
+    const requested = new Set(state.engine.rules.map(canonicalId));
     const actualName = (id: string) => core.renamedSysRule.get(id) ?? id;
-    const renamedLine = (line: string, actual: string) => {
-        const [header, ...commands] = line.split(';');
-        const rename = (ast: AST): void => {
-            if (ast.type === NodeType.ATOM_DNAME && ast.name !== '#') ast.name = actualName(ast.name);
-            else ast.nodes.forEach(rename);
-        };
-        return actual + header.slice(header.indexOf(':')) + ';' + commands.map(text => {
-            if (!text.trim()) return text;
-            const cmd = parser.parse(text, 'cmd');
-            if (cmd.name !== 'd') return text;
-            const name = cmd.nodes[0];
-            rename(name);
-            return text.slice(0, name.start) + name.toString() + text.slice(name.end);
-        }).join(';');
-    };
     const visit = (id: string) => {
         const line = catalogLine(localCatalog, id);
         if (!line) throw new Error('未知内置规则：' + id);
@@ -176,8 +182,8 @@ function stageHS(hs: HSLayer, state: MapScriptState, content: readonly WorldCont
         active.add(id);
         const definition = content.flatMap(c => c.definitions).find(d => d.id === id);
         if (definition) definitionLine(definition, core.rules);
-        dependencies(line).forEach(visit);
-        view.addRules(renamedLine(line, actual));
+        dependencies(line).forEach(dep => visit(canonicalId(dep)));
+        view.addRules(renameLine(line, actual, ref => actualName(canonicalId(ref))));
         const rule = core.rules.get(actual);
         if (!rule || rule.error) throw new Error('无法重放内置规则：' + id);
         const theorem = content.flatMap(c => c.rules).find(r => r.id === id);
@@ -242,9 +248,10 @@ export function createMapScriptEngine(hs: HSLayer, tt: TTLayer, content: readonl
             const { view } = stageHS(hs, state, content);
             if (request.kind === 'proof') return view.checkPropGate(parseHS(request.text, 'wff'), request.allowedTags);
             if (request.kind === 'rule') return view.checkRuleGate(parseHS(request.text, 'rule'), request.allowedTags);
-            const rules = view.getMapScriptSystem().rules;
-            const id = 'id' in request ? request.id : '';
-            const matches = request.kind === 'rule-name' ? glob(request.pattern) : (name: string) => name === id;
+            const { rules, renamedSysRule } = view.getMapScriptSystem();
+            const id = 'id' in request ? canonicalRuleId(contentCatalog(content), request.id) : '';
+            const actual = renamedSysRule.get(id) ?? id;
+            const matches = request.kind === 'rule-name' ? glob(request.pattern) : (name: string) => name === actual;
             return [...rules].some(([name, rule]) => matches(name) && view.isMapScriptRuleAllowed(rule));
         },
         restore(state) {

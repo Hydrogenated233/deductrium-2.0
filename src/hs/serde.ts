@@ -1,3 +1,4 @@
+import { migrateBuiltinNames } from "./core/builtin-names.js";
 import { ListNode, TreeListViewer } from "../listmgr.js";
 import { HilbertSystem } from "./core/core.js";
 import { Proposition } from "./core/deduction.js";
@@ -32,6 +33,7 @@ export class Serde {
         };
     }
     deserialize(data: any) {
+        data = migrateBuiltinNames(data);
         this.hs.renamedSysRule = new Map(data.rsr ?? []);
         this.deserializeRulelist(data.r, data.mapRules ?? []);
         this.hsLayer.captureMapScriptRules?.(data.mapRules ?? []);
@@ -81,7 +83,7 @@ export class Serde {
         this.pv.setData(this.hs.props);
     }
     serializeRulelist(): string {
-        // 输出与 addRules 相同的字符串格式，每行前加 (uuid) 前缀（括号不会出现在规则名中，无歧义）
+        // 输出与 addRules 相同的字符串格式，每行前加 (uuid) 前缀
         const lines: string[] = [];
         const iter = (list: ListNode[]) => {
             for (const n of list) {
