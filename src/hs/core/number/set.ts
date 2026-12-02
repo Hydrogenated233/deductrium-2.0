@@ -1,8 +1,8 @@
 /** HSLayer command proofs bridging the set constructions of the number systems. */
 const rules = [String.raw`
-.setEi:⊢#sb($P,$x,$A)→∃$x:$P;d a4 $x ¬$P $A;d <.a30 1;d .ni #sb($P,$x,$A);d .t 3 2;d d\e $x $P;d <.<>2 5;d .t 4 6;
-.setEe:#nf($Q,$x),∀$x:($P→$Q),∃$x:$P⊢$Q;d v<.a30 2;d <a5 4;d a6 ¬$Q $x;d .t 6 5;d <.a31 7;d d\e $x $P;d <<.<>1 9 3;d mp 8 10;
-.setCases:⊢($P→$R)→($Q→$R)→$P∨$Q→$R;mcpt ($P→$R)→($Q→$R)→$P∨$Q→$R;
+.\esb:⊢#sb($P,$x,$A)→∃$x:$P;d a4 $x ¬$P $A;d <.a30 1;d .ni #sb($P,$x,$A);d .t 3 2;d d\e $x $P;d <.<>2 5;d .t 4 6;
+.\empnf:#nf($Q,$x),∀$x:($P→$Q),∃$x:$P⊢$Q;d v<.a30 2;d <a5 4;d a6 ¬$Q $x;d .t 6 5;d <.a31 7;d d\e $x $P;d <<.<>1 9 3;d mp 8 10;
+.case:⊢($P→$R)→($Q→$R)→$P∨$Q→$R;mcpt ($P→$R)→($Q→$R)→$P∨$Q→$R;
 .N@ω:$x∈ℕ⊢$x∈ω;d dN;d <a8 2 $x∈# #;d mp 3 1;
 .ω@N:$x∈ω⊢$x∈ℕ;d dN;d .=s 2;d <a8 3 $x∈# #;d mp 4 1;
 `];
@@ -40,7 +40,7 @@ class Proof {
         return this.mp(this.step('<a8', equality, predicate, '#'), fact);
     }
     exists(variable: string, predicate: string, witness: string, fact: number): number {
-        return this.mp(this.step('.setEi', predicate, variable, witness), fact);
+        return this.mp(this.step('.\\esb', predicate, variable, witness), fact);
     }
     conjunction(a: number, b: number): number { return this.step('./\\', a, b); }
     backward(iff: number, fact: number): number { return this.step('<<.<>2', iff, fact); }
@@ -49,7 +49,7 @@ class Proof {
         left: (hyp: number) => number, right: (hyp: number) => number): number {
         const ha = this.cond(a), ra = left(ha); this.pop();
         const hb = this.cond(b), rb = right(hb); this.pop();
-        return this.use('.setCases', [a, result, b], ra, rb, disjunction);
+        return this.use('.case', [a, result, b], ra, rb, disjunction);
     }
     copy(fact: number, formula: string): number { return this.mp(this.step('.i', formula), fact); }
     singleton(x: string): number { return this.backward(this.step('d{.}', x, x), this.step('a7', x)); }
@@ -65,7 +65,7 @@ class Proof {
         this.variable(variable);
         const result = body(this.cond(predicate));
         this.pop(); this.pop();
-        return this.step('.setEe', result, exists);
+        return this.step('.\\empnf', result, exists);
     }
 }
 
@@ -80,7 +80,7 @@ function theorem(name: string, parameters: string[], statement: (...xs: string[]
     rules.push(`${name}:⊢${statement(...parameters)};${p.commands.join(';')};`);
 }
 
-theorem('.setUnordered2', ['$a', '$b', '$d'], (a, b, d) => imp(`{${a},${b}}={${a},${d}}`, `${b}=${d}`),
+theorem('.{..}e', ['$a', '$b', '$d'], (a, b, d) => imp(`{${a},${b}}={${a},${d}}`, `${b}=${d}`),
     (p, a, b, d) => {
         const h = p.cond(`{${a},${b}}={${a},${d}}`);
         const bm = p.rewrite(h, p.duo(a, b, true), member(b, '#'));
@@ -93,7 +93,7 @@ theorem('.setUnordered2', ['$a', '$b', '$d'], (a, b, d) => imp(`{${a},${b}}={${a
                 db => p.step('.=s', db)), bd => p.copy(bd, `${b}=${d}`));
     });
 
-theorem('.setPair1', ['$a', '$b', '$c', '$d'], (a, b, c, d) => imp(`${pair(a, b)}=${pair(c, d)}`, `${a}=${c}`),
+theorem('.()1', ['$a', '$b', '$c', '$d'], (a, b, c, d) => imp(`${pair(a, b)}=${pair(c, d)}`, `${a}=${c}`),
     (p, a, b, c, d) => {
         const h = p.cond(`${pair(a, b)}=${pair(c, d)}`);
         const sa = `{${a}}`, sc = `{${c}}`, ab = `{${a},${b}}`, cd = `{${c},${d}}`;
@@ -107,15 +107,15 @@ theorem('.setPair1', ['$a', '$b', '$c', '$d'], (a, b, c, d) => imp(`${pair(a, b)
                 p.rewrite(p.step('.=s', same), p.duo(c, d), member(c, '#')))));
     });
 
-theorem('.setPair2', ['$a', '$b', '$c', '$d'], (a, b, c, d) => imp(`${pair(a, b)}=${pair(c, d)}`, `${b}=${d}`),
+theorem('.()2', ['$a', '$b', '$c', '$d'], (a, b, c, d) => imp(`${pair(a, b)}=${pair(c, d)}`, `${b}=${d}`),
     (p, a, b, c, d) => {
         const h = p.cond(`${pair(a, b)}=${pair(c, d)}`);
-        const ac = p.use('.setPair1', [a, b, c, d], h);
+        const ac = p.use('.()1', [a, b, c, d], h);
         const sameFirst = p.rewrite(p.step('.=s', ac), h, `${pair(a, b)}=(#,${d})`);
         const encoded = p.rewrite(p.step('dpair', a, d),
             p.rewrite(p.step('dpair', a, b), sameFirst, `#=${pair(a, d)}`), `{{${a}},{${a},${b}}}=#`);
-        const unordered = p.use('.setUnordered2', [`{${a}}`, `{${a},${b}}`, `{${a},${d}}`], encoded);
-        return p.use('.setUnordered2', [a, b, d], unordered);
+        const unordered = p.use('.{..}e', [`{${a}}`, `{${a},${b}}`, `{${a},${d}}`], encoded);
+        return p.use('.{..}e', [a, b, d], unordered);
     });
 
 for (const index of [1, 2]) {
@@ -125,11 +125,11 @@ for (const index of [1, 2]) {
             const inner = p.exists('#j', `${ab}=(${a},#j)`, b, p.step('a7', ab));
             const outer = p.exists('#i', `∃#j:${ab}=(#i,#j)`, a, inner);
             const projected = p.mp(p.step('dpr', '#i', '#j', ab), outer);
-            return p.step('.=s', p.use(`.setPair${index}`, [a, b, `pr1(${ab})`, `pr2(${ab})`], projected));
+            return p.step('.=s', p.use(`.()${index}`, [a, b, `pr1(${ab})`, `pr2(${ab})`], projected));
         });
 }
 
-theorem('.setNt', ['$x', '$y'], (x, y) => imp(natural(x), imp(member(y, x), natural(y))),
+theorem('.\\N\\@t', ['$x', '$y'], (x, y) => imp(natural(x), imp(member(y, x), natural(y))),
     (p, x, y) => {
         const predicate = (n: string) => all('#v', imp(member('#v', n), natural('#v')));
         p.variable('#v');
@@ -148,15 +148,15 @@ theorem('.setNt', ['$x', '$y'], (x, y) => imp(natural(x), imp(member(y, x), natu
         const same = p.forward(p.step('d{.}', '#v', '#n'), singleton);
         const right = p.rewrite(p.step('.=s', same), nn, natural('#'));
         p.pop();
-        const step = p.mp(p.mp(p.mp(p.step('.setCases', member('#v', '#n'), natural('#v'), member('#v', '{#n}')), left), right), either);
+        const step = p.mp(p.mp(p.mp(p.step('.case', member('#v', '#n'), natural('#v'), member('#v', '{#n}')), left), right), either);
         p.pop(); p.pop(); p.pop(); p.pop(); p.pop();
         const induction = p.mp(p.mp(p.step('apn5', predicate('#n'), '#n'), base), step);
         const nx = p.cond(natural(x));
         return p.spec(p.mp(p.spec(induction, x), nx), y);
     });
-rules.push(String.raw`.N@t:⊢$x∈ℕ→$y∈$x→$y∈ℕ;d .setNt $x $y;`);
+rules.push(String.raw`.N@t:⊢$x∈ℕ→$y∈$x→$y∈ℕ;d .\N\@t $x $y;`);
 
-theorem('.setXi', ['$x', '$y', '$A', '$B'], (x, y, a, b) =>
+theorem('.\\xi', ['$x', '$y', '$A', '$B'], (x, y, a, b) =>
     imp(member(x, a), imp(member(y, b), member(pair(x, y), `${a}×${b}`))),
     (p, x, y, a, b) => {
         const hx = p.cond(member(x, a)), hy = p.cond(member(y, b));
@@ -173,9 +173,9 @@ theorem('.setXi', ['$x', '$y', '$A', '$B'], (x, y, a, b) =>
                 p.conjunction(inRow, rowInRows)));
         return p.rewrite(p.step('.=s', p.step('d\\x', a, b, '#i', '#j')), union, member(xy, '#'));
     });
-rules.push(String.raw`.Xi:$x∈$A,$y∈$B⊢($x,$y)∈$A×$B;d .setXi $x $A $y $B;d mp 3 1;d mp 4 2;`);
+rules.push(String.raw`.Xi:$x∈$A,$y∈$B⊢($x,$y)∈$A×$B;d .\xi $x $A $y $B;d mp 3 1;d mp 4 2;`);
 
-theorem('.setXe', ['$x', '$A', '$B'], (x, a, b) =>
+theorem('.\\xe', ['$x', '$A', '$B'], (x, a, b) =>
     imp(member(x, `${a}×${b}`), and(member(`pr1(${x})`, a), member(`pr2(${x})`, b))),
     (p, x, a, b) => {
         const h = p.cond(member(x, `${a}×${b}`));
@@ -199,11 +199,11 @@ theorem('.setXe', ['$x', '$A', '$B'], (x, a, b) =>
             });
         });
     });
-rules.push(String.raw`.Xe:$x∈$A×$B⊢pr1($x)∈$A∧pr2($x)∈$B;d .setXe $x $A $B;d mp 2 1;`);
+rules.push(String.raw`.Xe:$x∈$A×$B⊢pr1($x)∈$A∧pr2($x)∈$B;d .\xe $x $A $B;d mp 2 1;`);
 
 const integerStart = rules.length;
 
-theorem('.setZIntro', ['$x', '$y'], (x, y) =>
+theorem('.\\@\\Z', ['$x', '$y'], (x, y) =>
     imp(natural(x), imp(natural(y), member(`Z(${pair(x, y)})`, 'ℤ'))), (p, x, y) => {
         const hx = p.cond(natural(x)), hy = p.cond(natural(y));
         const xy = pair(x, y), z = `Z(${xy})`;
@@ -213,9 +213,9 @@ theorem('.setZIntro', ['$x', '$y'], (x, y) =>
         const image = p.backward(p.step('drepl', z, 'Z(x)', 'x', 'ℕ×ℕ'), exists);
         return p.rewrite(p.step('.=s', p.step('dZ')), image, member(z, '#'));
     });
-rules.push(String.raw`.@Z:$x∈ℕ,$y∈ℕ⊢Z(($x,$y))∈ℤ;d .setZIntro $x $y;d mp 3 1;d mp 4 2;`);
+rules.push(String.raw`.@Z:$x∈ℕ,$y∈ℕ⊢Z(($x,$y))∈ℤ;d .\@\Z $x $y;d mp 3 1;d mp 4 2;`);
 
-theorem('.setAddSwap', ['$a', '$z', '$v'], (a, z, v) =>
+theorem('.+rs', ['$a', '$z', '$v'], (a, z, v) =>
     imp(natural(a), imp(natural(z), imp(natural(v), `(${a}+${z})+${v}=(${a}+${v})+${z}`))),
     (p, a, z, v) => {
         const na = p.cond(natural(a)), nz = p.cond(natural(z)), nv = p.cond(natural(v));
@@ -225,14 +225,14 @@ theorem('.setAddSwap', ['$a', '$z', '$v'], (a, z, v) =>
         return p.trans(swapped, p.step('.=s', p.use('.+a', [a, v, z], na, nv, nz)), `(${a}+${z})+${v}`);
     });
 
-theorem('.setShiftBalance', ['$a', '$b', '$z', '$u', '$v'], (a, b, z, u, v) =>
+theorem('.\\Z+e\\<>', ['$a', '$b', '$z', '$u', '$v'], (a, b, z, u, v) =>
     imp(natural(a), imp(natural(b), imp(natural(z), imp(natural(u), imp(natural(v),
         `(${a}+${v}=${b}+${u}↔(${a}+${z})+${v}=(${b}+${z})+${u})`))))),
     (p, a, b, z, u, v) => {
         const na = p.cond(natural(a)), nb = p.cond(natural(b)), nz = p.cond(natural(z));
         const nu = p.cond(natural(u)), nv = p.cond(natural(v));
-        const left = p.use('.setAddSwap', [a, z, v], na, nz, nv);
-        const right = p.use('.setAddSwap', [b, z, u], nb, nz, nu);
+        const left = p.use('.+rs', [a, z, v], na, nz, nv);
+        const right = p.use('.+rs', [b, z, u], nb, nz, nu);
         const h = p.cond(`${a}+${v}=${b}+${u}`);
         const plus = p.rewrite(h, p.step('a7', `(${a}+${v})+${z}`), `(${a}+${v})+${z}=#+${z}`);
         const fwd = p.rewrite(p.step('.=s', right),
@@ -246,7 +246,7 @@ theorem('.setShiftBalance', ['$a', '$b', '$z', '$u', '$v'], (a, b, z, u, v) =>
         return p.step('.<>', fwd, back);
     });
 
-theorem('.setZShift', ['$a', '$b', '$z'], (a, b, z) =>
+theorem('.\\Zr', ['$a', '$b', '$z'], (a, b, z) =>
     imp(natural(a), imp(natural(b), imp(natural(z), `Z((${a},${b}))=Z((${a}+${z},${b}+${z}))`))),
     (p, a, b, z) => {
         const na = p.cond(natural(a)), nb = p.cond(natural(b)), nz = p.cond(natural(z));
@@ -272,7 +272,7 @@ theorem('.setZShift', ['$a', '$b', '$z'], (a, b, z) =>
             const h = p.cond(hypothesis), facts = p.forward(from, h);
             const domain = p.step('./\\1', facts), equation = p.step('./\\2', facts);
             const ns = p.step('.Xe', domain);
-            const balance = p.use('.setShiftBalance', [a, b, z, 'pr1(#e)', 'pr2(#e)'],
+            const balance = p.use('.\\Z+e\\<>', [a, b, z, 'pr1(#e)', 'pr2(#e)'],
                 na, nb, nz, p.step('./\\1', ns), p.step('./\\2', ns));
             const rewritten = reverse ? p.backward(balance, equation) : p.forward(balance, equation);
             const result = p.backward(to, p.conjunction(domain, rewritten));
@@ -284,9 +284,9 @@ theorem('.setZShift', ['$a', '$b', '$z'], (a, b, z) =>
         const renamed = p.step('.\\acn', equalMembers, 'z');
         return p.mp(p.spec(p.step('aext'), `Z((${a},${b}))`, `Z((${az},${bz}))`), renamed);
     });
-rules.push(String.raw`.Zr:$x∈ℕ,$y∈ℕ,$z∈ℕ⊢Z(($x,$y))=Z(($x+$z,$y+$z));d .setZShift $x $y $z;d mp 4 1;d mp 5 2;d mp 6 3;`);
+rules.push(String.raw`.Zr:$x∈ℕ,$y∈ℕ,$z∈ℕ⊢Z(($x,$y))=Z(($x+$z,$y+$z));d .\Zr $x $y $z;d mp 4 1;d mp 5 2;d mp 6 3;`);
 
-theorem('.setZPairAddCommute', ['$x', '$y'], (x, y) =>
+theorem('.\\Z+s1', ['$x', '$y'], (x, y) =>
     imp(member(x, 'ℕ×ℕ'), imp(member(y, 'ℕ×ℕ'), `Z(${x})+Z(${y})=Z(${y})+Z(${x})`)),
     (p, x, y) => {
         const hx = p.cond(member(x, 'ℕ×ℕ')), hy = p.cond(member(y, 'ℕ×ℕ'));
@@ -300,7 +300,7 @@ theorem('.setZPairAddCommute', ['$x', '$y'], (x, y) =>
         return p.trans(swapped2, p.step('.=s', second), `Z(${x})+Z(${y})`);
     });
 
-theorem('.Z+s', ['$x', '$y'], (x, y) =>
+theorem('.\\Z+s', ['$x', '$y'], (x, y) =>
     imp(member(x, 'ℤ'), imp(member(y, 'ℤ'), `${x}+${y}=${y}+${x}`)),
     (p, x, y) => {
         const hx = p.cond(member(x, 'ℤ')), hy = p.cond(member(y, 'ℤ'));
@@ -313,7 +313,7 @@ theorem('.Z+s', ['$x', '$y'], (x, y) =>
         const ex = representatives(x, hx, '#i'), ey = representatives(y, hy, '#j');
         return p.eliminate(ex, '#i', and(member('#i', 'ℕ×ℕ'), `Z(#i)=${x}`), hi =>
             p.eliminate(ey, '#j', and(member('#j', 'ℕ×ℕ'), `Z(#j)=${y}`), hj => {
-                const commuted = p.use('.setZPairAddCommute', ['#i', '#j'], p.step('./\\1', hi), p.step('./\\1', hj));
+                const commuted = p.use('.\\Z+s1', ['#i', '#j'], p.step('./\\1', hi), p.step('./\\1', hj));
                 const replaceX = p.rewrite(p.step('./\\2', hi), commuted, `#+Z(#j)=Z(#j)+#`);
                 return p.rewrite(p.step('./\\2', hj), replaceX, `${x}+#=#+${x}`);
             }));

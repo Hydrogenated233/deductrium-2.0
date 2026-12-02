@@ -62,7 +62,7 @@ test('real current proofs pass migrated natural, integer, projection and recorde
     for (const [text, commands] of [
         ['$0∈ℕ→($1∈ℕ→$0+$1=$1+$0)', '.+s $0 $1'],
         ['∀x:(x∈ℕ→x*0=0)', 'var x;d*1 x'],
-        ['$1∈ℤ→($2∈ℤ→($1+$2)=($2+$1))', '.Z+s $1 $2'],
+        ['$1∈ℤ→($2∈ℤ→($1+$2)=($2+$1))', '.\\Z+s $1 $2'],
         ['x = pr1((x,y))', '.Pr1 x y;.=s 1'],
         ['y = pr2((x,y))', '.Pr2 x y;.=s 1'],
     ]) {

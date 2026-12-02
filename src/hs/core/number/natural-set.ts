@@ -40,10 +40,10 @@ class Proof {
         return p;
     }
     cases(a: string, b: string, target: string, left: number, right: number, either: number): number {
-        return this.use('.setCases', [a, target, b], left, right, either);
+        return this.use('.case', [a, target, b], left, right, either);
     }
     exists(x: string, predicate: string, witness: string, proof: number): number {
-        return this.mp(this.step('.setEi', predicate, x, witness), proof);
+        return this.mp(this.step('.\\esb', predicate, x, witness), proof);
     }
     rewrite(e: number, a: string, b: string, p: number, template: string): number {
         return this.mp(this.mp(this.step('a8', a, b, template, '#'), e), p);
@@ -294,7 +294,7 @@ schema('.N@<=', ['$x', '$y'], (x, y) => imp(natural(x), imp(mem(y, x), `${y}≤$
             const either = p.forward(p.step('d\\u', v, k, `{${k}}`),
                 p.rewrite(p.step('dS', k), sk, successor(k), h, mem(v, '#')));
             const left = p.cond(mem(v, k));
-            const nv = p.use('.setNt', [k, v], nk, left), vk = p.mp(p.spec(ih, v), left);
+            const nv = p.use('.\\N\\@t', [k, v], nk, left), vk = p.mp(p.spec(ih, v), left);
             const first = p.step('.<=t', nv, nk, nsk, vk, next); p.pop();
             const right = p.cond(mem(v, `{${k}}`));
             const same = p.forward(p.step('d{.}', v, k), right);

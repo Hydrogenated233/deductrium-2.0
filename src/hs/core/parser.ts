@@ -273,42 +273,29 @@ export class HSParser implements IParser {
             this.cursor++;
         }
         while (this.cursor < text.length) {
-            const startPos = this.cursor;
             if (text[this.cursor] === ' ' || text[this.cursor] === '\t' || text[this.cursor] === ';' || text[this.cursor] === '\n') return;
             if (ruleCharSeps.includes(text[this.cursor])) {
                 this.tokens.push({ type: "()".includes(text[this.cursor]) ? 'rule-layer' : 'rule-sym', text: text[this.cursor], displayText: text[this.cursor], start: this.cursor, end: this.cursor + 1 });
                 this.cursor++; continue;
             }
-            // 扫描直到遇到分隔符或空白
-            while (this.cursor < text.length && !ruleCharSeps.includes(text[this.cursor])) {
-                this.cursor++;
+            while (prefix.has(text[this.cursor])) {
+                const start = this.cursor++;
+                const word = text[start];
+                this.tokens.push({ type: 'rule-prefix', text: word, displayText: word, start, end: this.cursor });
             }
-            const word = text.slice(startPos, this.cursor);
-            if (word.length === 0) return;
-            let i = 0;
-            // prefix token
-            while (i < word.length && prefix.has(word[i])) {
-                this.tokens.push({
-                    type: 'rule-prefix',
-                    text: word[i],
-                    displayText: word[i],
-                    start: startPos + i,
-                    end: startPos + i + 1
-                });
-                i++;
+            const start = this.cursor;
+            // The builtin projections are atomic even inside a rule composition.
+            const projection = text.startsWith('.()1', start) || text.startsWith('.()2', start);
+            const next = text[start + 4];
+            if (projection && (next === undefined || ruleCharSeps.includes(next))) {
+                this.cursor += 4;
+            } else {
+                while (this.cursor < text.length && !ruleCharSeps.includes(text[this.cursor])) this.cursor++;
             }
-            // 剩余部分作为一个 token
-            if (i < word.length) {
-                const rest = word.slice(i);
-                this.tokens.push({
-                    type: 'rule-atom',
-                    text: rest,
-                    displayText: rest,
-                    start: startPos + i,
-                    end: startPos + word.length
-                });
+            if (this.cursor > start) {
+                const word = text.slice(start, this.cursor);
+                this.tokens.push({ type: 'rule-atom', text: word, displayText: word, start, end: this.cursor });
             }
-            // this.cursor++;
         }
     }
     getTokens() {

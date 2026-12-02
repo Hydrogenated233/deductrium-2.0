@@ -15,8 +15,8 @@ const parser = new HSParser();
 layer.addRules(initialCreativeRules);
 assert.ok(numberSetTheorems.trim());
 assert.equal(numberSetTheorems, [naturalSetBridgeTheorems, integerSetTheorems].join('\n'));
-assert.ok(integerSetTheorems.startsWith('.setZIntro:'));
-assert.ok(!naturalSetBridgeTheorems.includes('.setZIntro:'));
+assert.ok(integerSetTheorems.startsWith('.\\@\\Z:'));
+assert.ok(!naturalSetBridgeTheorems.includes('.\\@\\Z:'));
 assert.ok(naturalSetBridgeTheorems.includes('.N@t:'));
 assert.ok(!numberSetTheorems.includes(':ax:'), 'set theorems must have proofs');
 layer.addRules(numberSetTheorems);
@@ -45,7 +45,7 @@ system.fromCmd(['hyp 0∈2', 'd .N@t 2 0', 'd mp 5 1', 'd mp 6 2']
     .map(cmd => parser.parse(cmd, 'cmd')));
 assert.ok(system.getP('7').ast.equal(parser.parse('0∈ℕ', 'wff')));
 console.log(`Verified ${names.length} set bridge rules through HSLayer.addRules.`);
-assert.ok(system.rules.get('.Z+s').conclusion.equal(parser.parse('$x∈ℤ→$y∈ℤ→$x+$y=$y+$x', 'wff')));
+assert.ok(system.rules.get('.\\Z+s').conclusion.equal(parser.parse('$x∈ℤ→$y∈ℤ→$x+$y=$y+$x', 'wff')));
 
 // Signed literals retain their spelling, including both zero signs. The
 // generator must close its own proof and preserve the caller's editing context.

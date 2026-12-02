@@ -171,7 +171,7 @@ test('Cartesian product and integer membership replay through real HSLayer', () 
     layer.addRules(numberSetTheorems);
     const parser = new HSParser();
     const expected = new Map([
-        ['.setXi', '$x∈$A→$y∈$B→($x,$y)∈$A×$B'],
+        ['.\\xi', '$x∈$A→$y∈$B→($x,$y)∈$A×$B'],
         ['.@Z', 'Z(($x,$y))∈ℤ'],
     ]);
     for (const [name, statement] of expected) {

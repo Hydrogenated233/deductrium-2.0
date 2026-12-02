@@ -137,22 +137,22 @@ test('chained builtin aliases and a user reuse of the original name are preserve
 
 test('a user macro reusing a deleted builtin alias keeps its body and sheet on legacy loads',()=>{
     const before=layerWith(initialCreativeRules),h=before.hilbertSystem;
-    const builtinSchema=h.rules.get('.Z+s').toString();
-    h.renameD('.Z+s','qOld');
-    const node=leaves(before.ruleList).find(n=>n.name==='.Z+s');
+    const builtinSchema=h.rules.get('.\\Z+s').toString();
+    h.renameD('.\\Z+s','qOld');
+    const node=leaves(before.ruleList).find(n=>n.name==='.\\Z+s');
     node.name='qOld';
     deleteMacro(before,'qOld');
     before.addRules('qOld:⊢P→P;.i P;');
     h.fromCmd([new HSParser().parse('d qOld','cmd')]);
     const data=saved(before),userNode=leaves(before.ruleList).find(n=>n.name==='qOld');
-    assert.deepEqual(data.rsr,[['.Z+s','qOld']],'production deletion leaves a stale alias');
+    assert.deepEqual(data.rsr,[['.\\Z+s','qOld']],'production deletion leaves a stale alias');
     const after=layerWith();load(after,data);
     assert.equal(after.hilbertSystem.rules.get('qOld').toString(),'⊢P→P');
     assert.ok(after.hilbertSystem.rules.get('qOld').step.length,'user proof is replayed');
-    assert.equal(after.hilbertSystem.rules.get('.Z+s').toString(),builtinSchema);
+    assert.equal(after.hilbertSystem.rules.get('.\\Z+s').toString(),builtinSchema);
     assert.equal(after.hilbertSystem.props.at(-1).ast.toString(),'P→P');
     assert.deepEqual(leaves(after.ruleList).find(n=>n.name==='qOld'),userNode);
-    assert.equal(after.hilbertSystem.renamedSysRule.has('.Z+s'),false);
+    assert.equal(after.hilbertSystem.renamedSysRule.has('.\\Z+s'),false);
     assert.deepEqual(errors(after),[]);
     const once=saved(after);load(after,once);
     assert.deepEqual(saved(after),once,'discarded stale aliases stay discarded on repeat loads');
@@ -160,13 +160,13 @@ test('a user macro reusing a deleted builtin alias keeps its body and sheet on l
 
 test('matching legacy alias schemas still refresh after placeholder renaming and a broken body',()=>{
     const before=layerWith(initialCreativeRules),h=before.hilbertSystem;
-    h.renameD('.Z+s','qSum');
-    leaves(before.ruleList).find(n=>n.name==='.Z+s').name='qSum';
+    h.renameD('.\\Z+s','qSum');
+    leaves(before.ruleList).find(n=>n.name==='.\\Z+s').name='qSum';
     const data=saved(before);
     data.r=data.r.replace(/^(\(\d+\))qSum:.*$/m,
         '$1qSum:⊢$left∈ℤ→$right∈ℤ→$left+$right=$right+$left;missingOldRule;');
     const after=layerWith();load(after,data);
-    assert.equal(after.hilbertSystem.rules.has('.Z+s'),false);
+    assert.equal(after.hilbertSystem.rules.has('.\\Z+s'),false);
     assert.equal(after.hilbertSystem.rules.get('qSum').toString(),h.rules.get('qSum').toString());
     assert.deepEqual(after.hilbertSystem.renamedSysRule,h.renamedSysRule);
     assert.deepEqual(errors(after),[]);
@@ -174,18 +174,18 @@ test('matching legacy alias schemas still refresh after placeholder renaming and
 
 test('a stale alias never displaces a user macro that also reused the canonical name',()=>{
     const before=layerWith(initialCreativeRules),h=before.hilbertSystem;
-    const builtinSchema=h.rules.get('.Z+s').toString();
-    h.renameD('.Z+s','qOld');
-    const node=leaves(before.ruleList).find(n=>n.name==='.Z+s');node.name='qOld';
+    const builtinSchema=h.rules.get('.\\Z+s').toString();
+    h.renameD('.\\Z+s','qOld');
+    const node=leaves(before.ruleList).find(n=>n.name==='.\\Z+s');node.name='qOld';
     deleteMacro(before,'qOld');
-    before.addRules('qOld:⊢P→P;.i P;\n.Z+s:⊢Q→Q;.i Q;\nqOld1:⊢R→R;.i R;');
-    h.fromCmd(['d qOld','d .Z+s'].map(c=>new HSParser().parse(c,'cmd')));
+    before.addRules('qOld:⊢P→P;.i P;\n.\\Z+s:⊢Q→Q;.i Q;\nqOld1:⊢R→R;.i R;');
+    h.fromCmd(['d qOld','d .\\Z+s'].map(c=>new HSParser().parse(c,'cmd')));
     const after=layerWith();load(after,saved(before));
     assert.equal(after.hilbertSystem.rules.get('qOld').toString(),'⊢P→P');
-    assert.equal(after.hilbertSystem.rules.get('.Z+s').toString(),'⊢Q→Q');
+    assert.equal(after.hilbertSystem.rules.get('.\\Z+s').toString(),'⊢Q→Q');
     assert.equal(after.hilbertSystem.rules.get('qOld1').toString(),'⊢R→R');
-    const name=after.hilbertSystem.getSysRuleName('.Z+s');
-    assert.notEqual(name,'.Z+s');assert.notEqual(name,'qOld');assert.notEqual(name,'qOld1');
+    const name=after.hilbertSystem.getSysRuleName('.\\Z+s');
+    assert.notEqual(name,'.\\Z+s');assert.notEqual(name,'qOld');assert.notEqual(name,'qOld1');
     assert.equal(after.hilbertSystem.rules.get(name).toString(),builtinSchema);
     assert.deepEqual(after.hilbertSystem.props.map(p=>p.ast.toString()),['P→P','Q→Q']);
     assert.deepEqual(errors(after),[]);
@@ -193,21 +193,21 @@ test('a stale alias never displaces a user macro that also reused the canonical 
 });
 
 test('recorded builtin aliases refresh across schema upgrades and override stale rsr names',()=>{
-    const oldLibrary=initialCreativeRules.replace(/^\s*\.Z\+s:.*$/m,'.Z+s:⊢P→P;.i P;');
+    const oldLibrary=initialCreativeRules.replace(/^\s*\.\\Z\+s:.*$/m,'.\\Z+s:⊢P→P;.i P;');
     const before=layerWith(oldLibrary),h=before.hilbertSystem;
     before.serde.captureBuiltins();
-    assert.equal(h.rules.get('.Z+s').toString(),'⊢P→P');
-    h.renameD('.Z+s','qUpgrade');
-    leaves(before.ruleList).find(n=>n.name==='.Z+s').name='qUpgrade';
+    assert.equal(h.rules.get('.\\Z+s').toString(),'⊢P→P');
+    h.renameD('.\\Z+s','qUpgrade');
+    leaves(before.ruleList).find(n=>n.name==='.\\Z+s').name='qUpgrade';
     const data=saved(before);
-    assert.ok(data.rbi.some(([original,name])=>original==='.Z+s'&&name==='qUpgrade'));
-    data.rsr=[['.Z+s','qStaleAlias']];
+    assert.ok(data.rbi.some(([original,name])=>original==='.\\Z+s'&&name==='qUpgrade'));
+    data.rsr=[['.\\Z+s','qStaleAlias']];
     const after=layerWith();load(after,data);
-    const schema=layerWith(initialCreativeRules).hilbertSystem.rules.get('.Z+s').toString();
+    const schema=layerWith(initialCreativeRules).hilbertSystem.rules.get('.\\Z+s').toString();
     assert.equal(after.hilbertSystem.rules.get('qUpgrade').toString(),schema);
     assert.equal(after.hilbertSystem.rules.has('qStaleAlias'),false);
-    assert.equal(after.hilbertSystem.rules.has('.Z+s'),false);
-    assert.equal(after.hilbertSystem.getSysRuleName('.Z+s'),'qUpgrade');
+    assert.equal(after.hilbertSystem.rules.has('.\\Z+s'),false);
+    assert.equal(after.hilbertSystem.getSysRuleName('.\\Z+s'),'qUpgrade');
     assert.deepEqual(errors(after),[]);
     const once=saved(after);load(after,once);assert.deepEqual(saved(after),once);
 });
@@ -215,31 +215,31 @@ test('recorded builtin aliases refresh across schema upgrades and override stale
 test('recorded identities exclude same-schema replacements at both alias and canonical names',()=>{
     const before=layerWith(initialCreativeRules),h=before.hilbertSystem;
     before.serde.captureBuiltins();
-    const original=h.rules.get('.Z+s');
+    const original=h.rules.get('.\\Z+s');
     const definition=before.serde.serializeRulelist().split('\n')
-        .find(line=>/^\(\d+\)\.Z\+s:/.test(line)).replace(/^\(\d+\)/,'');
-    h.renameD('.Z+s','qSame');
-    leaves(before.ruleList).find(n=>n.name==='.Z+s').name='qSame';
+        .find(line=>/^\(\d+\)\.\\Z\+s:/.test(line)).replace(/^\(\d+\)/,'');
+    h.renameD('.\\Z+s','qSame');
+    leaves(before.ruleList).find(n=>n.name==='.\\Z+s').name='qSame';
     deleteMacro(before,'qSame');
-    before.addRules(definition.replace(/^\.Z\+s:/,'qSame:')+'\n'+definition);
+    before.addRules(definition.replace(/^\.\\Z\+s:/,'qSame:')+'\n'+definition);
     assert.notEqual(h.rules.get('qSame'),original);
     assert.equal(h.rules.get('qSame').toString(),original.toString());
-    h.fromCmd(['d qSame x y','d .Z+s x y'].map(c=>new HSParser().parse(c,'cmd')));
+    h.fromCmd(['d qSame x y','d .\\Z+s x y'].map(c=>new HSParser().parse(c,'cmd')));
     const data=saved(before);
-    assert.equal(data.rbi.some(([name])=>name==='.Z+s'),false,'replacement objects are not builtin identities');
-    assert.ok(data.rsr.some(([original,name])=>original==='.Z+s'&&name==='qSame'));
+    assert.equal(data.rbi.some(([name])=>name==='.\\Z+s'),false,'replacement objects are not builtin identities');
+    assert.ok(data.rsr.some(([original,name])=>original==='.\\Z+s'&&name==='qSame'));
     const after=layerWith();load(after,data);
     assert.deepEqual(errors(after),[]);
-    for(const name of ['qSame','.Z+s']) {
+    for(const name of ['qSame','.\\Z+s']) {
         assert.equal(after.hilbertSystem.rules.get(name).toString(),original.toString());
         assert.ok(after.hilbertSystem.rules.get(name).step.length);
         assert.deepEqual(leaves(after.ruleList).find(n=>n.name===name),leaves(before.ruleList).find(n=>n.name===name));
     }
-    const newName=after.hilbertSystem.getSysRuleName('.Z+s');
-    assert.notEqual(newName,'.Z+s');assert.notEqual(newName,'qSame');
+    const newName=after.hilbertSystem.getSysRuleName('.\\Z+s');
+    assert.notEqual(newName,'.\\Z+s');assert.notEqual(newName,'qSame');
     const result=saved(after);
-    assert.ok(result.rbi.some(([original,name])=>original==='.Z+s'&&name===newName));
-    assert.equal(result.rbi.some(([,name])=>name==='qSame'||name==='.Z+s'),false);
+    assert.ok(result.rbi.some(([original,name])=>original==='.\\Z+s'&&name===newName));
+    assert.equal(result.rbi.some(([,name])=>name==='qSame'||name==='.\\Z+s'),false);
     assert.deepEqual(result.s,data.s);
     load(after,result);assert.deepEqual(saved(after),result);
 });
@@ -249,25 +249,25 @@ test('empty rbi protects canonical user rules while absent rbi keeps legacy buil
     assert.equal('rbi' in saved(empty),false,'uncaptured saves omit the identity field');
     empty.serde.captureBuiltins();assert.deepEqual(saved(empty).rbi,[]);
     const before=layerWith(initialCreativeRules),h=before.hilbertSystem;
-    deleteMacro(before,'.Z+s');
-    before.addRules('.Z+s:⊢P→P;.i P;');
-    h.fromCmd([new HSParser().parse('d .Z+s','cmd')]);
+    deleteMacro(before,'.\\Z+s');
+    before.addRules('.\\Z+s:⊢P→P;.i P;');
+    h.fromCmd([new HSParser().parse('d .\\Z+s','cmd')]);
     const data=saved(before);
-    data.r=data.r.split('\n').find(line=>/^\(\d+\)\.Z\+s:/.test(line));
+    data.r=data.r.split('\n').find(line=>/^\(\d+\)\.\\Z\+s:/.test(line));
     data.rbi=[];
     const after=layerWith();load(after,data);
-    assert.equal(after.hilbertSystem.rules.get('.Z+s').toString(),'⊢P→P');
+    assert.equal(after.hilbertSystem.rules.get('.\\Z+s').toString(),'⊢P→P');
     assert.equal(after.hilbertSystem.props.at(-1).ast.toString(),'P→P');
-    const builtinName=after.hilbertSystem.getSysRuleName('.Z+s');
-    assert.notEqual(builtinName,'.Z+s');
+    const builtinName=after.hilbertSystem.getSysRuleName('.\\Z+s');
+    assert.notEqual(builtinName,'.\\Z+s');
     assert.equal(after.hilbertSystem.rules.get(builtinName).toString(),
-        layerWith(initialCreativeRules).hilbertSystem.rules.get('.Z+s').toString());
+        layerWith(initialCreativeRules).hilbertSystem.rules.get('.\\Z+s').toString());
     assert.deepEqual(errors(after),[]);
     const once=saved(after);load(after,once);assert.deepEqual(saved(after),once);
     delete data.rbi;
     load(after,data);
-    assert.equal(after.hilbertSystem.rules.get('.Z+s').toString(),
-        layerWith(initialCreativeRules).hilbertSystem.rules.get('.Z+s').toString());
+    assert.equal(after.hilbertSystem.rules.get('.\\Z+s').toString(),
+        layerWith(initialCreativeRules).hilbertSystem.rules.get('.\\Z+s').toString());
     after.deserialize(saved(layerWith(legacy)));
     assert.equal('rbi' in saved(after),false,'ordinary loads clear the previous slot identity tracking');
 });
