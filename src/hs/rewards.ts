@@ -27,6 +27,12 @@ const directRewards: ReadonlyMap<string, readonly string[]> = new Map([
     ["dPrime", ["dPrime"]], ["dfZ", ["dfZ"]], ["dZ", ["dZ"]],
     ["dZ+", ["dZ+"]], ["dZ*", ["dZ*"]], ["dZ<=", ["dZ<="]],
     ["dZn", ["dZ-2", "dZ-1", "dZ0", "dZ1", "dZ2"]],
+    ["dQ", ["dfQ", "dQ"]], ["dQn", ["dQ-2", "dQ-1", "dQ0", "dQ1", "dQ2"]],
+    ["dQop1", ["dZ-", "dQ+", "dQ-"]], ["dQ<=", ["dQ<="]], ["dQ*", ["dQ*"]], ["dQ/", ["dQ/"]],
+    ["dR", ["ddkCut", "dR"]], ["dRn", ["dR-2", "dR-1", "dR0", "dR1", "dR2"]],
+    ["dQ2R", ["dQ2R"]], ["dR+", ["dR+"]], ["dR-", ["dR-"]], ["dR<=", ["dR<="]],
+    ["dR*", ["dR*1", "dR*2"]], ["dR/", ["dR/1", "dR/2"]], ["dsqrt", ["dsqrt"]],
+    ["dQsqrt2", ["dQsqrt2"]], ["dCauchy", ["dCauchy"]], ["dCauchy2R", ["dCauchy2R"]],
 ]);
 
 // Explicit selections, not every rule in a creative-mode folder. Unported
