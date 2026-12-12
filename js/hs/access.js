@@ -70,11 +70,10 @@ export class SurvivalAccess {
             this.require("integer arithmetic", "dZop");
         }
         else if (/^d(?:Q[+-]?(?:0|[1-9][0-9]*)q?|[+-]?(?:0|[1-9][0-9]*)q|Q?[+-]?(?:0|[1-9][0-9]*)\.[0-9]*q?)$/.test(name)) {
-            // The current map has no rational/real literal rewards.
-            this.require("rational literals");
+            this.require("rational literals", "dQn");
         }
         else if (/^d(?:R[+-]?(?:0|[1-9][0-9]*)r?|[+-]?(?:0|[1-9][0-9]*)r|R?[+-]?(?:0|[1-9][0-9]*)\.[0-9]*r?)$/.test(name)) {
-            this.require("real literals");
+            this.require("real literals", "dRn");
         }
     }
     checkAxiom(rule) {
