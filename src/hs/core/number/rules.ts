@@ -87,6 +87,11 @@ export const numberRules = String.raw`
         dR/1:ax: ⊢∀x:∀y:(x∈ℝ→y∈ℝ→0q∈x→y/x=y*{z∈ℚ|z≤0q∨∃m:(m∈ℚ＼x∧¬m≤0q∧z≤1q/m∧¬z=1q/m)});
         dR/2:ax: ⊢∀x:∀y:(x∈ℝ→y∈ℝ→¬y=0r→x/(0r-y)=0r-x/y);
         dR<=:ax: ⊢$x∈ℝ→$y∈ℝ→($x≤$y↔$x⊂$y);
+        dQ2R:ax: ⊢∀x:(x∈ℚ→Q2R(x)={a∈ℚ|a≤x∧¬a=x});
+        dsqrt:ax: ⊢∀x:(x∈ℝ→x≥0r→sqrt(x)={q∈ℚ|¬0q≤q∨q*q∈x});
+        dQsqrt2:ax: ⊢Qsqrt2={a∈ℝ|∃x:∃y:(x∈ℚ∧y∈ℚ∧a=Q2R(x)+Q2R(y)*sqrt(2r))};
+        dCauchy:ax: ⊢∀l:(Cauchy(l)↔l⊂ℕ×ℚ∧∀n:(n∈ℕ→∃!q:(q∈ℚ∧(n,q)∈l))∧∀e:((e∈ℚ∧e≥0q∧¬e=0q)→∃n:(n∈ℕ∧∀u:∀v:((u∈ℕ∧v∈ℕ∧u≥n∧v≥n)→∀lu:∀lv:((u,lu)∈l→(v,lv)∈l→(lu-lv)*(lu-lv)≤e)))));
+        dCauchy2R:ax: ⊢∀l:(Cauchy(l)→Cauchy2R(l)={q∈ℚ|∃b:(b∈ℚ∧¬b≤q∧∃n:(n∈ℕ∧∀m:∀y:((m∈ℕ∧m≥n∧(m,y)∈l)→b≤y)))});
         dR-2:ax: ⊢-2r={x∈ℚ|x≤-2q∧¬x=-2q};
         dR-1:ax: ⊢-1r={x∈ℚ|x≤-1q∧¬x=-1q};
         dR0:ax: ⊢0r={x∈ℚ|x≤0q∧¬x=0q};

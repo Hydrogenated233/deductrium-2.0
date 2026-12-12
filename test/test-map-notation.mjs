@@ -25,17 +25,17 @@ const gate = text => {
 function walk(ast, visit) { visit(ast); ast.nodes.forEach(child => walk(child, visit)); }
 
 test('notation migration preserves every tile address, name, reward, flag and type-layer gate', () => {
-    assert.equal(blockMap.size, 2096);
-    assert.equal(nameMap.size, 501);
+    assert.equal(blockMap.size, 2176);
+    assert.equal(nameMap.size, 524);
     assert.equal(hash([...blockMap].map(([hash, { type, name, data }]) => [hash, type, name, data])),
-        'fda1dfb73c157ad3fde7acacf9c556d54f6fbcfe6375287610b1955fb4955752');
-    assert.equal(hash([...nameMap]), '011e2faebb70f68f8b8cc2812d887197b83500f591f41442d17e821248945e18');
+        '7e75093ffdfc3e056e6636f39d955900364b48394ca057faacbd0e546915ca72');
+    assert.equal(hash([...nameMap]), '172bf68cef51cdfc1327bea60a947da691bdcc90d975072b99fc35e8d5564cb5');
     assert.equal(hash([...blockMap].filter(([, tile]) => tile.data?.t || tile.data?.td)),
         '64901398038a22b35e971134bab30d446ed26fa1e91f811cf408780f56005f67');
 });
 
 test('all official HS gates parse completely and use current set/function notation', () => {
-    assert.equal(gates.length, 218);
+    assert.equal(gates.length, 258);
     for (const tile of gates) {
         const parser = new HSParser();
         const ast = parser.parse(tile.text.replaceAll('\n', ''), tile.data.d ? 'rule' : 'wff');
