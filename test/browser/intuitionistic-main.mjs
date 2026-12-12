@@ -53,13 +53,13 @@ try{
         context.on('page',page=>page.on('pageerror',error=>errors.push(error.message)));
         try{
             const page=await context.newPage();await page.goto(origin+'/index.html');await ready(page);
-            assert.equal(await page.evaluate(async()=> (await import('/js/hy/maploader.js')).blockMap.size),2120,
+            assert.equal(await page.evaluate(async()=> (await import('/js/hy/maploader.js')).blockMap.size),2200,
                 'a new player sees only the official map');
             await page.evaluate(()=>{game.showLayerButton('P-layer',true);game.switchLayer('P-layer');});
             await page.locator('#pg-mod-file').setInputFiles({name:'intuitionistic.world.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(manifest))});
             const row=page.locator(`[data-mod-id="${manifest.id}"]`);
             await row.waitFor();
-            assert.equal(await page.evaluate(async()=> (await import('/js/hy/maploader.js')).blockMap.size),2120,
+            assert.equal(await page.evaluate(async()=> (await import('/js/hy/maploader.js')).blockMap.size),2200,
                 'uploading is separate from enabling');
             await row.locator('button').first().click();await ready(page);
             await page.waitForFunction(async id=>(await import('/js/hy/maploader.js')).nameMap.has(`mod:${id}::entry`),manifest.id);
@@ -71,7 +71,7 @@ try{
                     main:structuredClone(blockMap.get(manifest.entry.mainHash))};
             },manifest);
             assert.equal(initial.key,'deductrium2_survival');assert.deepEqual(initial.current,[]);
-            assert.equal(initial.size,2120+manifest.tiles.length);assert.equal(initial.entry,tile('entry').hash);
+            assert.equal(initial.size,2200+manifest.tiles.length);assert.equal(initial.entry,tile('entry').hash);
             assert.equal(initial.ipc,false,'IPC axioms require collecting their toolkit');
             // An actual pre-mod-shaped save: preserve main-world rewards, money and camera, with no script state.
             const old=await page.evaluate(async()=>{

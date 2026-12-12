@@ -92,6 +92,8 @@ await rejects('d vzPrimitive 1 2 x', 'quantifyAxiomOnly');
 // cached/preloaded. Check the exact literal aliases supported by number/main.
 const numberCases = [
     ['natop', ['d11', 'd123', '.0@N', '.7@N', '.2+3', '.2*3']],
+    ['dQn', ['dQ0', 'dQ+17q', 'd-17q', 'd1.25', 'dQ-1.25q']],
+    ['dRn', ['dR0', 'dR+17r', 'd-17r', 'd1.25r', 'dR-1.25']],
     ['dZn', ['dZ0', 'dZ+0', 'dZ-0', 'dZ17', 'dZ+17', 'dZ-17']],
     ['dZop', ['.0@Z', '.+2@Z', '.-2@Z', '.+2+3', '.2+-3', '.-2*-3', '.2-3']],
 ];
@@ -107,10 +109,6 @@ for (const name of ['d1', 'd10']) {
     assert.throws(() => permits(new SurvivalAccess(), name), error => error?.type === 'lockedFeature');
     permits(new SurvivalAccess(new Set(['peano'])), name);
     permits(new SurvivalAccess(new Set(['natop'])), name);
-}
-for (const name of ['dQ0', 'dQ+17q', 'd-17q', 'd1.25', 'dQ-1.25q', 'dR0', 'dR+17r', 'd-17r', 'd1.25r', 'dR-1.25']) {
-    assert.throws(() => permits(new SurvivalAccess(new Set(['natop', 'dZn', 'dZop'])), name),
-        error => error?.type === 'lockedFeature', name);
 }
 const wrapped = new SurvivalAccess(new Set(['mct', 'mcmt']));
 for (const name of ['cd11', 'c.2+3', 'c.+2@Z', 'a1:.2*3']) {

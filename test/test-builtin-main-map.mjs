@@ -14,10 +14,10 @@ import {assertTypeMapAnchors, buildBuiltinMap, generateBuiltinMaps} from '../too
 
 const source = await readFile(new URL('../src/hy/map.ts', import.meta.url), 'utf8');
 const mapData = new Function(source.replace('export const mapData =', 'const mapData =') + '\nreturn mapData;')();
-const sourceHash = '0b65a1bca2568f246778b978b05eb77ef76686a7675aa388ea1899c7eccba110';
-// Captured independently from the real pre-migration initMap v8 snapshot.
+const sourceHash = '373363e7cf373c0bdb9add8a19a238dd1c592f8a9b85a6702e58a06f7e0d3b4b';
+// Captured independently from the pre-migration initMap (edb6340^) with this map.
 // This expected value must not be regenerated from the new parser or data modules.
-const nativeGoldenHash = 'bcb493dcd22b53775e420a47a6221fd9fc3ab02b63760b6bb2dd5cee35346cb5';
+const nativeGoldenHash = '8ec855785ec408fb2cf80f867f93f8085ac648d96358b36a581aa2ddf0a0ab2b';
 const polygon = () => new Polygon(6, 4);
 const snapshot = (tiles, names) => ({tiles: [...tiles], names: [...names]});
 const goldenHash = (tiles, names) => createHash('sha256').update(JSON.stringify({
@@ -33,8 +33,8 @@ function fullSourceMap() {
 test('original authoring source and independently captured native golden remain unchanged', () => {
     assert.equal(createHash('sha256').update(source.replaceAll('\r\n', '\n')).digest('hex'), sourceHash);
     const {tiles, names} = fullSourceMap();
-    assert.equal(tiles.size, 2120);
-    assert.equal(names.size, 515);
+    assert.equal(tiles.size, 2200);
+    assert.equal(names.size, 538);
     assert.equal(goldenHash(tiles, names), nativeGoldenHash);
     initMap(polygon());
     assert.equal(goldenHash(blockMap, nameMap), nativeGoldenHash);
@@ -45,7 +45,7 @@ test('absolute main and TT datasets preserve all final static tiles, aliases, or
     assert.deepEqual(buildBuiltinMap(source.replaceAll('\r\n', '\n').replaceAll('\n', '\r\n')), {main, type});
     assert.deepEqual(mainMapModData, main);
     assert.deepEqual(typeMapData, type);
-    assert.deepEqual([main.tiles.length, main.names.length, type.tiles.length, type.names.length], [1012, 193, 941, 155]);
+    assert.deepEqual([main.tiles.length, main.names.length, type.tiles.length, type.names.length], [1092, 216, 941, 155]);
     const mergedTiles = [...mainMapModData.tiles, ...typeMapData.tiles].sort((a, b) => a[0] - b[0]);
     const mergedNames = [...mainMapModData.names, ...typeMapData.names].sort((a, b) => a[0] - b[0]);
     const parsed = parseMapData(mapData, polygon());

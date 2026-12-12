@@ -88,7 +88,7 @@ try{
             const page=await context.newPage();await page.goto(origin+'/index.html');await ready(page);await settings(page);
             assert.equal(await mounted(page,id),false,'no source-mounted example');
             const baseline=await page.evaluate(async()=> (await import('/js/hy/maploader.js')).blockMap.size);
-            assert.equal(baseline,2120);
+            assert.equal(baseline,2200);
             await upload(page,sample);
             assert.equal(await mounted(page,id),false,'upload remains inactive');
             assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('deductrium2_mod_library')).mods[0].enabled),false);

@@ -316,7 +316,7 @@ async function testStandaloneEntry(page, viewport, screenshots) {
     await canvasReady(page); await page.locator('#mode').selectOption('1');
     const before = await projectState(page), forms = await formState(page);
     await beginPicker(page, 'entry');
-    assert.equal((await visibleHashes(page)).length, 2121, 'entry picker temporarily displays the official base');
+    assert.equal((await visibleHashes(page)).length, 2200 + 1, 'entry picker temporarily displays the official base');
     await clickTile(page, '1'); await clickTile(page, '1,4');
     await page.keyboard.press('Escape');
     assert.deepEqual(await projectState(page), before); assert.deepEqual(await formState(page), forms);
@@ -335,7 +335,7 @@ async function testStandaloneEntry(page, viewport, screenshots) {
     assert.equal(await page.locator('#world-settings-status').getAttribute('data-error'), 'false');
     assert.equal(await page.evaluate(() => mapEditor.project.world.mode), 'extension');
     assert.deepEqual(await page.evaluate(() => mapEditor.project.world.entry), entry);
-    assert.equal((await visibleHashes(page)).length, 2121, 'official base becomes visible after applying extension mode');
+    assert.equal((await visibleHashes(page)).length, 2200 + 1, 'official base becomes visible after applying extension mode');
     await testReadonly(page); await testPersistence(page);
 }
 async function testEdgeButtonHitTargets(page, viewport, screenshots) {
@@ -386,7 +386,7 @@ async function testEdgeButtonHitTargets(page, viewport, screenshots) {
     await openProject(page); await page.locator('#world-mode').selectOption('extension');
     const extensionDraft = await formState(page);
     await beginPicker(page, 'region');
-    assert.equal(await page.evaluate(async () => (await import('/js/hy/maploader.js')).blockMap.size), 2120,
+    assert.equal(await page.evaluate(async () => (await import('/js/hy/maploader.js')).blockMap.size), 2200,
         'an unapplied extension mode exposes the official base while picking its first range');
     await clickTile(page, '1'); await page.locator('#world-picker-edge-4').click();
     await page.locator('#world-picker-flip').click();
@@ -468,7 +468,7 @@ try {
                 const {blockMap} = await import('/js/hy/maploader.js');
                 return JSON.stringify([...blockMap].filter(([hash]) => hash !== '1,4').sort(([a],[b]) => a.localeCompare(b)));
             });
-            assert.equal(JSON.parse(officialBase).length, 2120, 'full official map is loaded independently of the mod fixture');
+            assert.equal(JSON.parse(officialBase).length, 2200, 'full official map is loaded independently of the mod fixture');
             assert.equal(JSON.parse(officialBase).find(([hash]) => hash === '1')[1].type, 0);
             await downloadProject(page);
             await testRegionPicker(page, viewport, screenshots);
@@ -476,7 +476,7 @@ try {
             assert.equal(await page.evaluate(async () => {
                 const {blockMap} = await import('/js/hy/maploader.js');
                 return JSON.stringify([...blockMap].filter(([hash]) => hash !== '1,4').sort(([a],[b]) => a.localeCompare(b)));
-            }), officialBase, 'picker interactions leave all 2120 official tile bodies unchanged');
+            }), officialBase, 'picker interactions leave all 2200 official tile bodies unchanged');
             await testStandaloneEntry(page, viewport, screenshots);
             await testEdgeButtonHitTargets(page, viewport, screenshots);
             await testConfirmedReadonlyShading(page, viewport, screenshots);

@@ -77,8 +77,8 @@ test('all six rotations accept a 512-step source when only the generated root fr
     assert.deepEqual(state(project),before);
 });
 
-test('full 2120-tile official fixture previews overlapping root mod without changing live state',()=>{
-    assert.equal(official.size,2120);assert.equal(official.get('1').type,0);
+test('full 2200-tile official fixture previews overlapping root mod without changing live state',()=>{
+    assert.equal(official.size,2200);assert.equal(official.get('1').type,0);
     const project=pair();project.setReadonlyBase(official.keys());project.put('2',plain);project.undo();
     const before=state(project),input=clone(connection),preview=project.previewAttachment(input,official);
     assert(preview.project instanceof EditorProject);assert(preview.tiles instanceof Map);

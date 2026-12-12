@@ -762,7 +762,7 @@ export const mapData = `
 :%,1$[=getD:5.1e3]
 :%*,3#[p]1*2*3*4*5*6*7*8*9 = 10*(8+10*(8+10*(2+10*(6+10*3))))
 :%*,3,5$[=getD:1e3]
-:%*,4#[p](-13)*(+23)=(-299)
+:%*,4#[[Z299]][p](-13)*(+23)=(-299)
 :%*,4,4$[[dZop]][=unl:true][zh]自动计算[n]整数的加减法与乘法[n]如.1*-2生成[n]⊢ +1 * -2 = -2[en]automatic calculation[n]of integer addition, subtraction,[n] and multiplication.[n]For example, .1*-2 generates[n]⊢ +1 * -2 = -2.
 
 :%,2#[=payD:5.09e3]
@@ -1818,4 +1818,82 @@ export const mapData = `
 :bank-lobby,3,2,2,2,2,3$[[bank-t2r-1000000]][="exchange":{"bank":"builtin:lobby","from":"type","to":"reasoning","amount":1000000}][zh]类型币 → 推理素[n]兑换本金 1000000[n]手续费 10000[n]到账 1000000[n]走入后兑换，可重复[en]Type → Deductrium[n]Principal 1000000[n]Fee 10000[n]Credit 1000000[n]Enter to exchange; repeatable
 :bank-lobby,3,2,2,2,2,2@
 :bank-lobby,3,2,2,2,2,2,3$[[bank-t2r-1000000000]][="exchange":{"bank":"builtin:lobby","from":"type","to":"reasoning","amount":1000000000}][zh]类型币 → 推理素[n]兑换本金 1000000000[n]手续费 1e+07[n]到账 1000000000[n]走入后兑换，可重复[en]Type → Deductrium[n]Principal 1000000000[n]Fee 1e+07[n]Credit 1000000000[n]Enter to exchange; repeatable
+
+// 1.0 (ce047c3) — 数论、有理数、戴德金分割与柯西序列
+:infprm,2#[p]∀x:((x∈ℕ∧x≥4∧2∣x)→[n]∃y:∃z:(x=y+z∧[n]Prime(y)∧Prime(z)∧y≥2∧z≥2))
+:%,5$[=getD:9.99e11]
+
+:Z299,3#[p]∀n:(n∈ℤ→¬n+n=(+7))
+:%,1$[[dQ]][=unl:true][zh]有理数等价类[n]和有理数集合ℚ[en]rational equivalence classes[n]and the set of rationals ℚ
+:natop,5#[p]Q((+1,+2))=Q((-2,-4))
+:%,2#[d]$x∈ℤ,$y∈ℤ,$z∈ℤ,¬$y=+0,¬$z=+0[n]⊢Q(($x,$y))=Q(($x*$z,$y*$z))
+:%,2$[[dQn]][=unl:true][zh]有理数常数定义[n]如dQ1/dQ-3/dQ-3.14[n]将引入有理数1q/-3q/-3.14[en]rational literals[n]dQ1, dQ-3 and dQ-3.14[n]define 1q, -3q and -3.14
+:dZn,0#[p]0.375 = Q((+3,+8))
+:%*,4#[d]x1a∈ℤ,x2a∈ℤ＼{+0},x1b∈ℤ,x2b∈ℤ＼{+0},[n]y1a∈ℤ,y2a∈ℤ＼{+0},y1b∈ℤ,y2b∈ℤ＼{+0},[n]Q((x1a,x2a))=Q((x1b,x2b)),[n]Q((y1a,y2a))=Q((y1b,y2b))[n]⊢ Q((x1a*y2a+x2a*y1a,x2a*y2a))[n]=Q((x1b*y2b+x2b*y1b,x2b*y2b))
+:%,5#[=payD:1e5]
+:%*,2$[[dQop1]][=unl:true][zh]有理数的加减运算[n]与整数减法[en]addition and subtraction on ℚ[n]and subtraction on ℤ
+:%,0#[p]∀y:∀z:(y∈ℚ→z∈ℚ→[n]∃x:(x-y+x=y+y+z))
+:%*,4$[[dQ<=]][=unl:true][zh]有理数的序关系谓词[en]the order relation on ℚ
+:%,5#[d]x1a∈ℤ,x2a∈ℤ＼{+0},x1b∈ℤ,x2b∈ℤ＼{+0},[n]y1a∈ℤ,y2a∈ℤ＼{+0},y1b∈ℤ,y2b∈ℤ＼{+0},[n]Q((x1a,x2a))=Q((x1b,x2b)),[n]Q((y1a,y2a))=Q((y1b,y2b))[n]⊢ Q((x1a*y1a,x2a*y2a))[n]=Q((x1b*y1b,x2b*y2b))
+:%*,0#[=payD:2e5]
+:%,5;0;5;0;5;0;5@
+:%,0$[[dQ*]][=unl:true][zh]有理数的[n]乘法运算[en]multiplication on ℚ
+:%,0#[p]0.142857 ≤ 1q/7q
+:%*,3$[=getD:142857]
+:dQ<=,5#[d]$x∈ℕ,$y∈ℕ,¬$y=0,$x≥$y ⊢[n]Q((Z(($x,0)),Z(($y,0)))) ≥ 0q
+:%,5#[[Q+<=]][d]$x∈ℚ,$y∈ℚ,$z∈ℚ ⊢[n]$x+$y≤$x+$z → $y≤$z
+:%,0#[p]∀x:(x∈ℚ＼{0q}→∃y:(x*y=1q))
+:%,5$[[dQ/]][=ac:"dQ"][=unl:true][zh]有理数的[n]除法运算[en]division on ℚ
+:Q+<=,2#[d]$x∈ℚ,$y∈ℚ,$z∈ℚ,$z≤0q ⊢[n]$x≤$y → $x*$z≥$y*$z
+:%,2#[p]∀x:(x∈ℚ→x*x≥0q)
+:%,1#[p]∀x:∀y:((x∈ℚ∧¬x≤0q∧y∈ℚ∧¬y≤0q)→[n]x≥y → 1q/x≤1q/y)
+:%,1#[p]¬∃x:(x∈ℚ ∧ x*x= -1q)
+:%,1#[p]¬∃x:(x∈ℚ ∧ x*x= 2q)
+:%*,0#[=payD:1e6]
+:%,1#[p]¬∃x:(x∈ℚ ∧ x*x*x= 2q)
+:%,1#[p]¬∃x:(x∈ℚ ∧ x*x= 7q)
+:%,1#[p]∀p:((Prime(p)∧p≥2) → [n]¬∃x:(x∈ℚ ∧ x*x=Q((Z((p,0)),+1))))
+:%,1$[[dR]][=unl:true][zh]戴德金分割[n]与实数ℝ[en]Dedekind cuts[n]and the real numbers ℝ
+:%,1#[p]{a∈ℚ|a≤1q∧¬a=1q}∈ℝ
+:%*,2$[[dQ2R]][=unl:true][zh]有理数到[n]实数的转换函数Q2R[en]Q2R, the embedding[n]of ℚ into ℝ
+:%,1@[zh]戴德金分割介绍：[n]戴德金分割是一种[n]精确定义实数的方式[n]将有理数集划分为[n]两个非空子集A和B[en]Dedekind cuts define[n]real numbers precisely.[n]Split the rationals into[n]two nonempty sets A and B.
+:%,2#[p]∀x:∀y:(x∈ℝ→y∈ℝ→[n]{z∈ℚ|∃m:∃n:(m∈x∧n∈y∧z=m+n)}∈ℝ)
+:%*,5$[[dR+]][=unl:true][zh]实数加法运算[en]addition on ℝ
+:%,1#[p]∀x:∀y:(x∈ℝ→y∈ℝ→[n]{z∈ℚ|∃m:∃n:(m∈x∧n∈ℚ＼y∧z=m-n)}∈ℝ)
+:%*,1$[[dR-]][=unl:true][zh]实数减法运算[en]subtraction on ℝ
+:dQ<=,4@[[ddkeqv]][zh]戴德金分割定义的实数[n]与一般课本里的[n]柯西数列极限[n]定义是等价的[en]Defining the reals by[n]Dedekind cuts is equivalent[n]to defining them by limits[n]of Cauchy sequences.
+:%,5@[zh]满足A中没有最大数[n]且B中所有数都比A大[n]这样的一个划分[n]就是戴德金分割[n]或者说就是一个实数[en]A has no greatest element.[n]Every element of B exceeds[n]every element of A.[n]This is a Dedekind cut:[n]it defines a real number.
+:%,2@[[ddk3]][zh]为什么这样定义实数？[n]把有理数分成左右两半[n]根据分割点的位置[n]有三种情况：[en]Why define reals this way?[n]There are three ways to[n]split the rationals into[n]a left and a right half:
+:ddk3,2@[zh]A有最大数、B无最小数：[n]这对应一个有理数[n]例如A={x∈ℚ|x≤2}[n]B={x∈ℚ|x＞2}[en]A has a maximum; B has no minimum.[n]The cut is rational. For example:[n]A={x∈ℚ|x≤2}[n]B={x∈ℚ|x＞2}
+:ddk3,2,5#[zh]这两种情况都[n]对应同一个有理数[n]因此定义分割时[n]加上条件A不能有最大元[n]排除了重复的情况[n](A有最大数、B无最小数)[en]Both cuts give the same rational.[n]Requiring A to have no maximum[n]rules out the duplicate case[n]where A has a maximum[n]and B has no minimum.
+:ddk3,3@[zh]A无最大数、B有最小数：[n]同样是一个有理数[n]例如A={x∈ℚ|x＜2}[n]B={x∈ℚ|x≥2}[en]A has no maximum; B has a minimum.[n]The cut is again rational:[n]A={x∈ℚ|x＜2}[n]B={x∈ℚ|x≥2}
+:ddk3,4@[zh]A无最大数、B无最小数：[n]代表在有理数集中[n]有一个空隙[n]就用来定义无理数[n]例如A={x∈ℚ|x＜0∨x*x＜2}[n]B={x∈ℚ|x＞0∧x*x＞2}[en]Neither side has an endpoint.[n]This gap in the rationals[n]defines an irrational number.[n]For example, for √2:[n]A={x∈ℚ|x＜0∨x*x＜2}[n]B={x∈ℚ|x＞0∧x*x＞2}
+:%,4#[p]∀x:((x∈ℝ∧0r≤x)→[n]∃y:(y∈ℝ∧0r≤y∧y*y=x))
+:%,4$[[dsqrt]][=unl:true][zh]开方运算sqrt[en]the square root function sqrt
+:dZn,2#[d]$x∈ℚ,$y∈ℚ ⊢[n]Q2R($x)+Q2R($y)=Q2R($x+$y)
+:%,5$[[dRn]][=unl:true][zh]实数常数定义[n]如dR0、dR-0.3[n]将引入实数0r和-0.3r[en]real literals[n]dR0 and dR-0.3[n]define 0r and -0.3r
+:dQ<=,1#[d]$x∈ℝ,$y∈ℝ,$z∈ℝ ⊢[n]($x+$y)+$z = $x+($y+$z)
+:%*,5$[[dR<=]][=unl:true][zh]实数的序关系谓词[en]the order relation on ℝ
+:%,1#[d]x∈ℝ,y∈ℝ,x≥0r,y≥0r ⊢[n]{z∈ℚ|¬∃m:∃n:(m∈ℚ＼x∧n∈ℚ＼y∧z=m*n)}∈ℝ
+:%,1$[[dR*]][=unl:true][zh]实数乘法运算[en]multiplication on ℝ
+:ddkeqv,3#[p]union(ℝ)=ℚ
+:%,1#[d]$x∈ℝ,$y∈ℝ,$z∈ℝ,[n]$x≥0r,$y≥0r,$z≥0r ⊢[n]$x*($y+$z)=$x*$y+$x*$z
+:%*,3$[[dR/]][=unl:true][zh]实数除法运算[en]division on ℝ
+:%,2#[d]$x∈ℝ,$y∈ℝ,$x≥0r,$y≥0r ⊢[n]sqrt($x)*sqrt($y)=sqrt($x*$y)
+:%*,2$[[dQsqrt2]][=unl:true][zh]ℚ的二次扩张Qsqrt2[en]Qsqrt2, the quadratic[n]extension ℚ(√2)
+:%,1#[d]$x∈ℚ,$y∈ℚ ⊢[n]Q2R($x)*Q2R($y)=Q2R($x*$y)
+:%,1#[d]$x∈Qsqrt2,$y∈Qsqrt2 ⊢[n]$x+$y∈Qsqrt2
+:%,1#[d]$x∈Qsqrt2,$y∈Qsqrt2 ⊢[n]$x*$y∈Qsqrt2
+:%,1#[d]$x∈Qsqrt2,$y∈Qsqrt2,[n]¬$y=0r ⊢ $x/$y∈Qsqrt2
+:%*,2$[=getD:1.414e6]
+:%,1#[d]$x∈ℝ,$y∈ℝ,$z∈ℝ ⊢[n]$x*($y+$z)=$x*$y+$x*$z
+:%,1#[p]∀a:((a∈pow(ℝ)∧¬a={})[n] → ∀x:(x∈a→x≤union(a)))
+:%,1#[p]∀a:((a⊂ℝ∧¬a={}∧[n]∃u:(u∈ℝ∧∀x:(x∈a→x≤u)))[n]→union(a)∈ℝ)
+:%*,2$[[dCauchy]][=unl:true][zh]谓词[n]柯西序列Cauchy[en]the Cauchy sequence[n]predicate Cauchy
+:%,1#[p]∀m:(m∈ℚ→[n]Cauchy({(n,m)|n∈ℕ}))
+:%,2#[p]Cauchy({(n,Q((+1,Z((n+1,0)))))|n∈ℕ})
+:%,1$[[dCauchy2R]][=unl:true][zh]柯西序列到[n]戴德金分割实数[n]的转换函数Cauchy2R[en]Cauchy2R, the map from[n]Cauchy sequences to[n]Dedekind cuts
+:%,0#[[Cauchy2R@R]][=ac:"dR"][p]∀x:(Cauchy(x)→[n]Cauchy2R(x)∈ℝ)∧[n]∀r:(r∈ℝ→∃x:(Cauchy(x)[n]∧Cauchy2R(x)=r))
+:%,1$[=getD:1e7]
+
 `;

@@ -464,6 +464,24 @@ test('cmpss and highlightd control the actual world drawing flags and reset acro
     assert.equal(game.hyLayer.world.highLightGetD, true);
 });
 
+test('rational division and real completeness achievements persist only after success', () => {
+    const game = makeGame();
+    hit(game, 'dQ');
+    hit(game, 'dR');
+    assert.equal(game.gotAchievements.has('dQ'), false);
+    assert.equal(game.gotAchievements.has('dR'), false);
+    assert.equal(hit(game, 'dQ/'), true);
+    assert.ok(game.gotAchievements.has('dQ'));
+    assert.equal(hit(game, 'Cauchy2R@R'), false);
+    assert.equal(game.gotAchievements.has('dR'), false);
+    game.hsLayer.gateResult = true;
+    assert.equal(hit(game, 'Cauchy2R@R'), true);
+    const restored = makeGame(game.saveload.serialize());
+    assert.ok(restored.gotAchievements.has('dQ'));
+    assert.ok(restored.gotAchievements.has('dR'));
+    assert.equal(block('dQ/').type, Type.Road);
+});
+
 test('p/d callbacks remember each parsed AST before either passing or failing the gate', () => {
     const game = makeGame();
     const world = game.hyLayer.world;

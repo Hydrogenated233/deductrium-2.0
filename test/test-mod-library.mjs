@@ -16,7 +16,7 @@ const additions=worldRuntimeTiles(manifest);
 test('normal play and editor contain no source-mounted mods, even on reload',()=>{
     for(const enabled of [true,false,true]){
         silent(()=>initMap(new Polygon(6,4),enabled));
-        assert.equal(blockMap.size,2120);assert.deepEqual(blockMap,base);assert.deepEqual(nameMap,baseNames);
+        assert.equal(blockMap.size,2200);assert.deepEqual(blockMap,base);assert.deepEqual(nameMap,baseNames);
     }
 });
 test('upload is detached, inactive, persistent and idempotent',()=>{

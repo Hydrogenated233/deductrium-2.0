@@ -294,7 +294,7 @@ async function testApply(page, base, screenshots) {
     });
     for (const key of ['exactNeighbor', 'modInside', 'officialOutside', 'noOverlap', 'adjacency', 'readonly', 'officialRendered'])
         assert.equal(checks[key], true, key);
-    assert.deepEqual(await official(page), base, 'all 2120 official tiles retain their original content');
+    assert.deepEqual(await official(page), base, 'all 2200 official tiles retain their original content');
     await canvasReady(page); await page.screenshot({path:join(screenshots, `attachment-applied-${page.viewportSize().width}.png`)});
     await page.locator('#undo').click();
     assert.deepEqual((await projectState(page)).json, before.json, 'one Undo restores raw coordinates, instances and world settings together');
@@ -353,7 +353,7 @@ try {
         page.on('dialog', dialog => dialog.accept());
         try {
             await page.goto(url); await ready(page);
-            const base = await official(page); assert.equal(base.length, 2120);
+            const base = await official(page); assert.equal(base.length, 2200);
             await testStalePreview(page, base);
             await testCancellation(page, base);
             const saved = await testApply(page, base, screenshots);
@@ -361,7 +361,7 @@ try {
             assert.deepEqual(errors, []);
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
             console.log(JSON.stringify({viewport, relocation:'PASS', cancellation:'source/anchor/preview/staged + raw drafts PASS',
-                geometry:'exact neighbor/all six vertices/official 2120 unchanged PASS',
+                geometry:'exact neighbor/all six vertices/official 2200 unchanged PASS',
                 identity:'tile/module/script/data PASS', history:'single Undo/Redo + stale-preview rejection PASS',
                 persistence:'project/world download + reload/upload PASS', directPath:'PASS', errors, screenshots}));
         } catch (error) {

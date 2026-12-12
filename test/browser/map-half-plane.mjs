@@ -89,9 +89,9 @@ try {
                 'examples/intuitionistic-propositional.world.json'), 'utf8'));
             const builtinNames = new Set(builtinTiles.map(tile=>`mod:${builtinId}::${tile.id}`));
             const base = mounted.filter(([,tile])=>!builtinNames.has(tile.name));
-            assert.equal(mounted.length, base.length+builtinTiles.length,
-                'normal play mounts the built-in extension while custom-world validation uses the original base');
-            assert.equal(base.length, 2120, 'fixture must be tested against the full official map');
+            assert.equal(mounted.length, base.length,
+                'a fresh profile loads only the official map until an extension is enabled');
+            assert.equal(base.length, 2200, 'fixture must be tested against the full official map');
             assert.equal(base.find(([h]) => h === '1')?.[1].type, 0);
             assert(!base.some(([h]) => h === '1,4'), 'entry must be outside the official map');
             await official.evaluate(() => {game.saveload.cancelPendingSave(); game.saveload.save();});
@@ -200,7 +200,9 @@ try {
             }), published, 'actual publication round-trips through the import UI');
             const popup=context.waitForEvent('page'); await editor.locator('#play-world').click();
             const gamePage=await popup; await ready(gamePage);
-            assert.equal(new URL(gamePage.url()).search, '?mod-world');
+            assert.equal(new URL(gamePage.url()).search, '?mod-world&author-debug');
+            // Check the published map and its save in player mode, not the author's debug slot.
+            await gamePage.goto(origin + '/?mod-world'); await ready(gamePage);
             assert.deepEqual((await readMap(gamePage)).filter(([h])=>h!=='1,4'),base,
                 'runtime extension preserves the entire official base');
             const initial = await progress(gamePage);
