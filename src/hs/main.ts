@@ -773,6 +773,13 @@ export class HSLayer {
             }
             if (!changed) break;
         }
+        // Retry runs in a private system. Transfer checked number proofs generated
+        // there too, so the restored macros can be inspected before their first use.
+        for (const [name, rule] of view.hilbertSystem.rules) {
+            if (!this.hilbertSystem.rules.has(name) && rule.step?.length && !rule.error) {
+                this.hilbertSystem.rules.set(name, rule);
+            }
+        }
     }
     executeCmd(cmd: string) {
         this.cmdEngine.run(cmd);
