@@ -4,21 +4,27 @@ import type { HilbertSystem } from "../core.js";
 import { Deduction, Proposition } from "../deduction.js";
 import { HSParser } from "../parser.js";
 
-/** Generate legacy integer membership and arithmetic proofs, never bare axioms. */
-export function generateIntegerProof(system: HilbertSystem, name: string): Deduction | undefined {
+export function integerProofSpec(name: string) {
     if (name !== name.trim()) return undefined;
     const member = /^\.([+-]?)(0|[1-9][0-9]*)@Z$/.exec(name);
     const operation = /^\.([+-]?)(0|[1-9][0-9]*)([+*-])([+-]?)(0|[1-9][0-9]*)$/.exec(name);
     if (!member && !operation) return undefined;
     // Unsigned +/* names retain the natural-number dispatch of the old system.
     if (operation && operation[3] !== "-" && !operation[1] && !operation[4]) return undefined;
+    const bridges = operation ? [".@Z", ".Zr", ".Xi", ".Pr1", ".Pr2"] : [".@Z"];
+    return { member, operation, bridges };
+}
+
+/** Generate legacy integer membership and arithmetic proofs, never bare axioms. */
+export function generateIntegerProof(system: HilbertSystem, name: string): Deduction | undefined {
+    const spec = integerProofSpec(name);
+    if (!spec || !system.rules.has("dZ")) return undefined;
+    const { member, operation, bridges } = spec;
     // Missing bridges do not silently turn their conclusions into axioms.
-    const bridge = system.rules.get(".@Z");
-    if (!bridge?.step?.length || bridge.error || !system.rules.has("dZ")) return undefined;
-    if (operation && [".Zr", ".Xi", ".Pr1", ".Pr2"].some(key => {
+    for (const key of bridges) {
         const rule = system.rules.get(key);
-        return !rule?.step?.length || !!rule.error;
-    })) return undefined;
+        if (!rule?.step?.length || rule.error) return undefined;
+    }
     const sign1 = member ? member[1] || "+" : operation![1] || "+";
     const magnitude = BigInt(member ? member[2] : operation![2]);
     const sign2 = operation?.[4] || "+", magnitude2 = BigInt(operation?.[5] || "0");
