@@ -15,6 +15,7 @@ import { NodeType } from "../asttype.js";
 import { LangMgr } from "../lang.js";
 import { Serde } from "./serde.js";
 import { SheetGui } from "./gui/sheet.js";
+import { integerProofSpec } from "./core/number/integer.js";
 import { initialCreativeRules, initialSurvivalRules } from "./core/initial.js";
 import { SurvivalAccess } from "./access.js";
 import { getSurvivalRules } from "./rewards.js";
@@ -1536,10 +1537,17 @@ export class HSLayer {
                     let cause = e;
                     while (isHSErrorInfo(cause) && "cause" in cause)
                         cause = cause.cause;
-                    if (isHSErrorInfo(cause) && cause.type === "dname404" && pending.has(cause.ruleName)) {
-                        const dependents = waiting.get(cause.ruleName) ?? [];
+                    if (isHSErrorInfo(cause) && cause.type === "dname404") {
+                        // Generated integer proofs have no saved row of their own.
+                        // Retry when their next outstanding bridge has been checked.
+                        const missing = cause.ruleName;
+                        const dependency = pending.has(missing) ? missing
+                            : integerProofSpec(missing)?.bridges.find(key => pending.has(key));
+                        if (!dependency)
+                            continue;
+                        const dependents = waiting.get(dependency) ?? [];
                         dependents.push(name);
-                        waiting.set(cause.ruleName, dependents);
+                        waiting.set(dependency, dependents);
                     }
                 }
             }
